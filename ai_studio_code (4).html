@@ -1,0 +1,2173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AegisRelief AI — Emergency Supply, Google Maps & 3D AI Command</title>
+  <meta name="description" content="AI-powered emergency response with Google Maps safe routing, 3D tactical map & globe, proactive AI citizen questioning, supply scarcity tracking, and offline SMS backup." />
+
+  <!-- Google Fonts: Plus Jakarta Sans + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet Maps & Three.js WebGL 3D -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
+  <style>
+    :root {
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+      --navy: #0b1120;
+      --slate-bg: #eef2f7;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+
+      --radius: 15px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at top left, #e0e7ff 0%, var(--slate-bg) 45%, #f8fafc 100%);
+      color: var(--text);
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ================= TOP HEADER ================= */
+    .topbar {
+      min-height: 66px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 22px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      position: sticky; top: 0; z-index: 1000;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 11px;
+      background: linear-gradient(135deg, #2563eb, #059669); color: white;
+      display: grid; place-items: center; font-weight: 800; font-size: 16px;
+      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.35), inset 0 1px 1px rgba(255,255,255,0.4);
+      transform: perspective(300px) rotateY(-8deg);
+    }
+    .brand h1 { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+    .brand p { font-size: 11.5px; color: var(--muted); font-weight: 500; }
+
+    .top-center { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .mode-switch {
+      display: inline-flex; background: #f1f5f9; border: 1px solid var(--border);
+      border-radius: 11px; padding: 3px; gap: 3px;
+    }
+    .mode-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 7px 14px; border-radius: 8px;
+      font-family: var(--font-sans); font-size: 12.5px; font-weight: 700;
+      cursor: pointer; transition: all 0.18s ease;
+    }
+    .mode-btn.active-citizen { background: #f59e0b; color: #111827; box-shadow: 0 3px 10px rgba(245,158,11,0.3); }
+    .mode-btn.active-command { background: var(--navy); color: white; box-shadow: 0 3px 10px rgba(15,23,42,0.25); }
+
+    .weather-pill {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--red-soft); border: 1px solid #fecaca; color: #991b1b;
+      padding: 6px 13px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    }
+    .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); animation: pulse 1.6s infinite; }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(220,38,38,0.7); }
+      70% { box-shadow: 0 0 0 8px rgba(220,38,38,0); }
+      100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); }
+    }
+
+    .top-right { display: flex; align-items: center; gap: 10px; }
+    .lang-group { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #f8fafc; }
+    .lang-btn {
+      border: none; background: transparent; padding: 6px 10px;
+      font-family: var(--font-sans); font-size: 12px; font-weight: 600; cursor: pointer; color: var(--muted);
+    }
+    .lang-btn.active { background: var(--navy); color: white; }
+
+    .net-badge {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      font-family: var(--font-sans); cursor: pointer; border: 1px solid transparent;
+    }
+    .net-online { background: var(--green-soft); color: #065f46; border-color: #a7f3d0; }
+    .net-offline { background: var(--amber-soft); color: #92400e; border-color: #fcd34d; }
+
+    /* ================= WORKSPACE SHELL ================= */
+    .app-shell { display: grid; grid-template-columns: 265px 1fr; min-height: calc(100vh - 66px); }
+    body.citizen-mode .app-shell { grid-template-columns: 1fr; }
+
+    .sidebar {
+      background: linear-gradient(180deg, #0b1120 0%, #111c36 100%);
+      color: #e2e8f0; padding: 20px 16px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+      box-shadow: 4px 0 24px rgba(15, 23, 42, 0.12);
+    }
+    .nav-section-label {
+      font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: #64748b; padding: 0 10px 8px;
+    }
+    .side-nav { display: flex; flex-direction: column; gap: 6px; }
+    .nav-item {
+      width: 100%; border: none; background: transparent; color: #cbd5e1;
+      padding: 11px 12px; border-radius: 10px;
+      font-family: var(--font-sans); font-size: 13.5px; font-weight: 600;
+      display: flex; align-items: center; justify-content: space-between;
+      cursor: pointer; text-align: left; transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.08); color: white; transform: translateX(3px); }
+    .nav-item.active { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; box-shadow: 0 6px 16px rgba(37,99,235,0.4); }
+    .nav-pill { background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-left: 6px; }
+
+    .sidebar-card {
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .sidebar-card label { font-size: 11px; font-weight: 700; color: #94a3b8; letter-spacing: 0.04em; }
+    .sidebar-card input {
+      width: 100%; padding: 9px 10px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.15); background: rgba(15,23,42,0.75);
+      color: white; font-family: var(--font-sans); font-size: 12.5px; outline: none;
+    }
+    .sidebar-actions { display: flex; flex-direction: column; gap: 8px; }
+
+    .mobile-cmd-bar {
+      display: none;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .main-area { padding: 22px 26px; max-width: 1380px; width: 100%; margin: 0 auto; }
+
+    /* ================= TACTILE 3D BUTTONS & CARDS ================= */
+    .btn {
+      border: none; border-radius: 9px; padding: 9px 15px;
+      font-family: var(--font-sans); font-size: 13px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      text-decoration: none; transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    }
+    .btn:hover { transform: translateY(-2px); filter: brightness(1.04); }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: linear-gradient(180deg, #3b82f6, #2563eb); color: white; box-shadow: 0 4px 0 #1d4ed8, 0 8px 16px rgba(37,99,235,0.22); }
+    .btn-danger { background: linear-gradient(180deg, #ef4444, #dc2626); color: white; box-shadow: 0 4px 0 #b91c1c, 0 8px 16px rgba(220,38,38,0.22); }
+    .btn-warning { background: linear-gradient(180deg, #fbbf24, #f59e0b); color: #111827; box-shadow: 0 4px 0 #d97706; }
+    .btn-success { background: linear-gradient(180deg, #10b981, #059669); color: white; box-shadow: 0 4px 0 #047857; }
+    .btn-purple { background: linear-gradient(180deg, #8b5cf6, #7c3aed); color: white; box-shadow: 0 4px 0 #5b21b6; }
+    .btn-outline { background: white; color: var(--text); border: 1px solid var(--border); box-shadow: 0 2px 5px rgba(15,23,42,0.05); }
+    .btn-dark-ghost { background: rgba(255,255,255,0.08); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.12); }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 7px; box-shadow: none; }
+
+    .tilt-card {
+      transform-style: preserve-3d;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+      will-change: transform;
+    }
+    .tilt-card:hover { box-shadow: 0 18px 36px rgba(15, 23, 42, 0.12); }
+
+    /* KPI Strip */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px; }
+    .kpi-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px 18px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+      display: flex; justify-content: space-between; align-items: flex-start;
+      border-top: 4px solid var(--blue);
+    }
+    .kpi-card.med { border-top-color: var(--red); }
+    .kpi-card.fleet { border-top-color: var(--green); }
+    .kpi-card.triage { border-top-color: var(--purple); }
+    .kpi-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-size: 27px; font-weight: 800; letter-spacing: -0.02em; margin: 4px 0 2px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+    .kpi-badge { padding: 4px 9px; border-radius: 7px; font-size: 11px; font-weight: 700; }
+
+    .view { display: none; }
+    .view.active { display: block; animation: fadeInUp 0.25s ease; }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .ops-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 18px; }
+    .concern-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; }
+    .hubs-split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .card-header {
+      padding: 14px 18px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      background: #fcfcfd;
+    }
+    .card-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+    .card-body { padding: 18px; }
+
+    /* ================= 3D MAP & GOOGLE MAPS ================= */
+    .map-stage { perspective: 1200px; background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%); overflow: hidden; position: relative; }
+    .map-3d-wrap { transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.55s ease; transform-origin: center 65%; }
+    .map-3d-wrap.is-3d {
+      transform: rotateX(24deg) scale(0.95); border-radius: 14px;
+      box-shadow: 0 28px 50px rgba(0, 0, 0, 0.45); border: 2px solid rgba(59, 130, 246, 0.55); overflow: hidden;
+    }
+    .map-3d-badge {
+      display: none; position: absolute; bottom: 14px; left: 14px; z-index: 500;
+      background: rgba(15, 23, 42, 0.85); color: #93c5fd; border: 1px solid rgba(59,130,246,0.5);
+      padding: 5px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; pointer-events: none;
+    }
+    .is-3d + .map-3d-badge { display: block; }
+
+    #map, #googleMapCanvas { width: 100%; height: 530px; z-index: 1; }
+    #googleMapCanvas { display: none; }
+    #concernMap { width: 100%; height: 195px; border-radius: 10px; border: 1px solid var(--border); z-index: 1; }
+
+    .map-legend {
+      display: flex; flex-wrap: wrap; gap: 14px; padding: 11px 18px;
+      background: #f8fafc; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted);
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    .globe-box {
+      position: relative; height: 185px;
+      background: radial-gradient(circle at center, #172554 0%, #090d16 100%);
+      border-bottom: 1px solid #1e293b; overflow: hidden; cursor: grab;
+    }
+    .globe-box:active { cursor: grabbing; }
+    #globeCanvas { width: 100%; height: 100%; display: block; }
+    .globe-hud { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; justify-content: space-between; pointer-events: none; }
+    .globe-tag {
+      background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(6px);
+      border: 1px solid rgba(96, 165, 250, 0.35); color: #bfdbfe;
+      padding: 3px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+    }
+    .globe-hint { position: absolute; bottom: 8px; right: 12px; color: #64748b; font-size: 10.5px; font-weight: 600; pointer-events: none; }
+
+    .agents-status {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+      padding: 10px 14px; background: #f8fafc; border-bottom: 1px solid var(--border);
+    }
+    .agent-chip { background: white; border: 1px solid var(--border); border-radius: 9px; padding: 7px 10px; font-size: 11.5px; }
+    .agent-chip strong { display: block; font-size: 11.5px; }
+    .agent-chip span { color: var(--green); font-weight: 600; font-size: 10.5px; }
+
+    .agent-feed { padding: 12px 14px; height: 245px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; }
+    .log-item { border-left: 3px solid var(--blue); background: #f8fafc; padding: 9px 11px; border-radius: 0 9px 9px 0; font-size: 12.5px; }
+    .log-item.alert { border-left-color: var(--red); background: var(--red-soft); }
+    .log-item.route { border-left-color: var(--green); background: var(--green-soft); }
+    .log-item.supply { border-left-color: var(--purple); background: var(--purple-soft); }
+    .log-meta { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+
+    /* ================= AI CONVERSATIONAL INTERVIEWER AGENT ================= */
+    .ai-chat-shell {
+      border: 1px solid #c7d2fe;
+      background: linear-gradient(180deg, #f5f3ff 0%, #ffffff 30%);
+      border-radius: 13px; overflow: hidden; margin-bottom: 14px;
+    }
+    .ai-chat-top {
+      background: linear-gradient(90deg, #4f46e5, #7c3aed);
+      color: white; padding: 10px 14px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; font-weight: 700;
+    }
+    .ai-chat-messages {
+      padding: 14px; max-height: 290px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .chat-bubble {
+      max-width: 88%; padding: 10px 13px; border-radius: 12px;
+      font-size: 13px; line-height: 1.45; animation: fadeInUp 0.2s ease;
+    }
+    .chat-ai { align-self: flex-start; background: #f1f5f9; border: 1px solid var(--border); border-bottom-left-radius: 3px; color: var(--text); }
+    .chat-user { align-self: flex-end; background: var(--blue); color: white; border-bottom-right-radius: 3px; font-weight: 600; }
+    .quick-chips { display: flex; flex-wrap: wrap; gap: 7px; padding: 0 14px 12px; }
+    .q-chip {
+      border: 1px solid #c4b5fd; background: white; color: #4c1d95;
+      padding: 7px 12px; border-radius: 999px;
+      font-family: var(--font-sans); font-size: 12.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.14s ease;
+    }
+    .q-chip:hover { background: #ede9fe; transform: translateY(-1px); }
+    .q-chip.selected { background: #7c3aed; color: white; border-color: #7c3aed; }
+
+    .chat-input-row {
+      display: flex; gap: 8px; padding: 10px 14px;
+      border-top: 1px solid var(--border); background: #fafafa;
+    }
+    .chat-input-row input {
+      flex: 1; padding: 9px 12px; border: 1px solid var(--border);
+      border-radius: 8px; font-family: var(--font-sans); font-size: 13px; outline: none;
+    }
+
+    /* ================= OWNER SCARCITY BRIEF ================= */
+    .scarcity-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .scarcity-alert-card {
+      background: white; border: 1px solid var(--border); border-left: 4px solid var(--red);
+      border-radius: 12px; padding: 15px; display: flex; flex-direction: column; gap: 8px;
+      box-shadow: 0 4px 14px rgba(15,23,42,0.05);
+    }
+    .scarcity-alert-card.warn { border-left-color: var(--amber); }
+
+    .qa-transcript {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 9px;
+      padding: 10px 12px; font-size: 12.5px; display: flex; flex-direction: column; gap: 6px;
+    }
+
+    /* Citizen Banner & Stepper */
+    .citizen-banner {
+      background: linear-gradient(125deg, #0b1120 0%, #1d4ed8 100%);
+      color: white; border-radius: var(--radius); padding: 20px 24px;
+      margin-bottom: 18px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
+      box-shadow: 0 14px 30px rgba(29, 78, 216, 0.25);
+    }
+    .citizen-banner p { color: #cbd5e1; font-size: 13.5px; margin-top: 2px; }
+
+    .step-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--blue); margin-bottom: 8px;
+    }
+
+    .gps-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 13px; margin-bottom: 14px; }
+    .gps-coords { font-family: var(--font-mono); font-size: 12px; color: var(--blue); font-weight: 600; margin-top: 5px; }
+    .nearest-banner {
+      background: var(--green-soft); border: 1px solid #a7f3d0; color: #065f46;
+      padding: 9px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 600; margin-top: 9px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .offline-banner {
+      display: none; background: var(--amber-soft); border: 1px solid #fcd34d; color: #92400e;
+      padding: 11px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 600; margin-bottom: 14px;
+    }
+
+    .concern-list { display: flex; flex-direction: column; gap: 12px; max-height: 700px; overflow-y: auto; }
+    .concern-item {
+      border: 1px solid var(--border); border-left: 4px solid var(--red);
+      background: white; border-radius: 11px; padding: 14px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .concern-item.resolved { border-left-color: var(--green); opacity: 0.85; }
+
+    .triage-pill {
+      background: var(--purple-soft); color: var(--purple); border: 1px solid #ddd6fe;
+      padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; font-family: var(--font-mono);
+    }
+    .triage-why {
+      font-size: 11.5px; color: #5b21b6; background: #faf5ff;
+      padding: 6px 10px; border-radius: 7px; border: 1px dashed #ddd6fe;
+    }
+
+    .form-group { margin-bottom: 11px; }
+    .form-group label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    .form-group select, .form-group input, .form-group textarea {
+      width: 100%; padding: 9px 11px; border: 1px solid var(--border);
+      border-radius: 9px; font-size: 13.5px; font-family: var(--font-sans); background: white;
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    /* Inventory */
+    .filter-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    .pill-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      padding: 8px 15px; border-radius: 999px; border: 1px solid var(--border);
+      background: white; font-family: var(--font-sans); font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .pill.active { background: var(--navy); color: white; border-color: var(--navy); }
+
+    .inventory-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .inv-card {
+      background: white; border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px; display: flex; flex-direction: column; gap: 11px;
+      box-shadow: 0 6px 18px rgba(15,23,42,0.05);
+    }
+    .inv-top { display: flex; justify-content: space-between; align-items: center; }
+    .inv-cat { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 4px 9px; border-radius: 6px; }
+    .cat-med { background: var(--red-soft); color: var(--red); }
+    .cat-food { background: var(--green-soft); color: var(--green); }
+    .cat-gear { background: var(--amber-soft); color: #b45309; }
+    .inv-count { font-family: var(--font-mono); font-size: 27px; font-weight: 700; letter-spacing: -0.02em; }
+    .inv-unit { font-size: 13px; color: var(--muted); font-weight: 500; }
+    .progress-track { width: 100%; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+
+    /* Deliveries & Hubs */
+    .delivery-list { display: flex; flex-direction: column; gap: 12px; }
+    .delivery-card {
+      background: white; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px 18px; display: grid; grid-template-columns: 1.3fr 1.2fr 1fr auto;
+      align-items: center; gap: 16px;
+    }
+    .mono { font-family: var(--font-mono); }
+
+    .status-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+    .st-transit { background: var(--blue-soft); color: var(--blue); }
+    .st-rerouted { background: var(--amber-soft); color: #b45309; }
+    .st-delivered { background: var(--green-soft); color: var(--green); }
+    .st-sos { background: var(--red-soft); color: var(--red); }
+
+    .hubs-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0;
+      background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px);
+      z-index: 2000; place-items: center; padding: 16px; perspective: 900px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: white; border-radius: 16px; width: 100%; max-width: 560px;
+      padding: 24px; box-shadow: 0 28px 56px rgba(0,0,0,0.32);
+      max-height: 92vh; overflow-y: auto;
+      animation: modal3DIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes modal3DIn {
+      from { opacity: 0; transform: rotateX(12deg) scale(0.94) translateY(14px); }
+      to { opacity: 1; transform: rotateX(0) scale(1) translateY(0); }
+    }
+
+    .gmap-frame { width: 100%; height: 300px; border: 1px solid var(--border); border-radius: 12px; margin: 12px 0; }
+
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; background: var(--navy);
+      color: white; padding: 13px 18px; border-radius: 11px;
+      font-size: 13px; font-weight: 600; z-index: 3000;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.28); display: none;
+    }
+
+    body.citizen-mode .cmd-only { display: none !important; }
+    body.command-mode .citizen-only { display: none !important; }
+
+    @media (max-width: 1100px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .ops-grid, .concern-grid, .hubs-split { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 900px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { flex-direction: row; overflow-x: auto; padding: 10px 14px; align-items: center; }
+      .side-nav { flex-direction: row; }
+      .nav-section-label, .sidebar-card, .sidebar-actions { display: none; }
+      .mobile-cmd-bar { display: flex; }
+      .topbar { height: auto; padding: 10px 16px; }
+      .delivery-card { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .form-row { grid-template-columns: 1fr; }
+      .main-area { padding: 14px; }
+      #map, #googleMapCanvas { height: 350px; }
+    }
+  </style>
+</head>
+<body class="command-mode">
+
+  <!-- TOP HEADER -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">AR</div>
+      <div>
+        <h1>AegisRelief AI</h1>
+        <p>Google Maps &amp; 3D Emergency Coordination</p>
+      </div>
+    </div>
+
+    <div class="top-center">
+      <div class="mode-switch">
+        <button class="mode-btn" id="btnCitizenMode" onclick="setAppMode('citizen')">🆘 Citizen SOS</button>
+        <button class="mode-btn active-command" id="btnCommandMode" onclick="setAppMode('command')">🛡️ Command Center</button>
+      </div>
+
+      <div class="weather-pill cmd-only">
+        <span class="pulse-dot"></span>
+        <span id="weatherText">Syncing live weather telemetry...</span>
+      </div>
+    </div>
+
+    <div class="top-right">
+      <div class="lang-group" title="Switch Language">
+        <button class="lang-btn active" onclick="setLang('en', this)">EN</button>
+        <button class="lang-btn" onclick="setLang('hi', this)">हिंदी</button>
+        <button class="lang-btn" onclick="setLang('ta', this)">தமிழ்</button>
+      </div>
+      <button class="net-badge net-online" id="netBadge" onclick="toggleSimulatedOffline()" title="Click to test Offline SMS mode">
+        ● Online
+      </button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <!-- LEFT SIDEBAR (COMMAND MODE) -->
+    <aside class="sidebar cmd-only">
+      <div>
+        <div class="nav-section-label">Operations</div>
+        <nav class="side-nav">
+          <button class="nav-item active" data-view="mapView" onclick="switchView('mapView', this)">
+            <span>🗺️ Live Map &amp; Agents</span>
+          </button>
+          <button class="nav-item" data-view="concernView" onclick="switchView('concernView', this)">
+            <span>🤖 AI Intake &amp; SOS</span>
+            <span class="nav-pill" id="concernCountBadge">1</span>
+          </button>
+          <button class="nav-item" data-view="ownerBriefView" onclick="switchView('ownerBriefView', this)">
+            <span>📋 Owner Scarcity Brief</span>
+            <span class="nav-pill" id="scarcityAlertBadge" style="background:rgba(239,68,68,0.85);">!</span>
+          </button>
+          <button class="nav-item" data-view="inventoryView" onclick="switchView('inventoryView', this)">
+            <span>💊 Medicine &amp; Stock</span>
+          </button>
+          <button class="nav-item" data-view="deliveriesView" onclick="switchView('deliveriesView', this)">
+            <span>🚚 Fleet &amp; Camps</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-card" style="margin-top:18px;">
+          <label>🤖 ASK AI COORDINATOR</label>
+          <input type="text" id="aiCommandInput" placeholder="e.g. Send 150 med to Adyar" onkeydown="if(event.key==='Enter') runAiCommand()" />
+          <button class="btn btn-success btn-sm" style="width:100%;" onclick="runAiCommand()">Execute AI Dispatch</button>
+        </div>
+      </div>
+
+      <div class="sidebar-actions">
+        <div class="nav-section-label">Quick Controls</div>
+        <button class="btn btn-primary" style="width:100%;" onclick="openOrderModal()">+ Dispatch Relief Order</button>
+        <button class="btn btn-danger" style="width:100%;" onclick="simulateDisruption()">⚡ Simulate Flood Alert</button>
+        <button class="btn btn-dark-ghost btn-sm" style="width:100%;" onclick="resetDemo()">↺ Reset Demo Data</button>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="main-area">
+
+      <!-- MOBILE QUICK CONTROLS (Visible on <= 900px in Command Mode) -->
+      <div class="mobile-cmd-bar cmd-only">
+        <button class="btn btn-primary btn-sm" onclick="openOrderModal()">+ Dispatch</button>
+        <button class="btn btn-danger btn-sm" onclick="simulateDisruption()">⚡ Simulate Flood</button>
+        <button class="btn btn-outline btn-sm" onclick="resetDemo()">↺ Reset</button>
+      </div>
+
+      <!-- CITIZEN BANNER -->
+      <div class="citizen-banner citizen-only">
+        <div>
+          <h2 style="font-size:19px;font-weight:800;" id="citBannerTitle">Need Urgent Medicine, Food, Water, or Rescue?</h2>
+          <p id="citBannerSub">Answer 5 quick questions from our AI Assistant below. Your GPS and supply scarcity go directly to the rescue owner.</p>
+        </div>
+        <a id="smsQuickBtn" href="sms:1070" class="btn btn-warning">📲 Offline SMS Backup (1070)</a>
+      </div>
+
+      <!-- KPI STRIP -->
+      <section class="kpi-grid cmd-only">
+        <div class="kpi-card tilt-card">
+          <div>
+            <div class="kpi-label">Total Supplies Left</div>
+            <div class="kpi-value" id="kpiTotalSupplies">--</div>
+            <div class="kpi-sub">Across 3 regional hubs</div>
+          </div>
+          <span class="kpi-badge" style="background:var(--blue-soft);color:var(--blue);">Stock</span>
+        </div>
+
+        <div class="kpi-card med tilt-card">
+          <div>
+            <div class="kpi-label">Medicine Units Left</div>
+            <div class="kpi-value" id="kpiMedicineCount">--</div>
+            <div class="kpi-sub" id="kpiLowMedSub">Cold-chain monitored</div>
+          </div>
+          <span class="kpi-badge" style="background:var(--red-soft);color:var(--red);">Medical</span>
+        </div>
+
+        <div class="kpi-card fleet tilt-card">
+          <div>
+            <div class="kpi-label">Active Vehicles</div>
+            <div class="kpi-value" id="kpiActiveVehicles">--</div>
+            <div class="kpi-sub">Google Maps ready</div>
+          </div>
+          <span class="kpi-badge" style="background:var(--green-soft);color:var(--green);">En Route</span>
+        </div>
+
+        <div class="kpi-card triage tilt-card">
+          <div>
+            <div class="kpi-label">AI Interviewed SOS</div>
+            <div class="kpi-value" id="kpiConcerns">--</div>
+            <div class="kpi-sub">Scarcity &amp; GPS verified</div>
+          </div>
+          <span class="kpi-badge" style="background:var(--purple-soft);color:var(--purple);">Intake AI</span>
+        </div>
+      </section>
+
+      <!-- VIEW 1: LIVE 3D MAP + GOOGLE MAPS + AI AGENTS -->
+      <section id="mapView" class="view active">
+        <div class="ops-grid">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Live Operations Map &amp; Google Maps</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-success btn-sm" onclick="openGoogleMapsModal(userLocation.lat, userLocation.lng, 'Active Emergency Sector')">🌍 Google Maps</button>
+                <button class="btn btn-primary btn-sm" id="btn3DMap" onclick="toggle3DMap()">🧊 3D View</button>
+                <button class="btn btn-outline btn-sm" id="btnToggleSat" onclick="toggleMapLayer()">🛰️ Satellite</button>
+                <button class="btn btn-outline btn-sm" id="btnReportHazard" onclick="toggleHazardClickMode()">⚠️ Pin Flood</button>
+                <button class="btn btn-outline btn-sm" onclick="locateMeOnMainMap()">📍 My GPS</button>
+              </div>
+            </div>
+            <div class="map-stage">
+              <div class="map-3d-wrap" id="map3dWrap">
+                <div id="map"></div>
+                <div id="googleMapCanvas"></div>
+              </div>
+              <div class="map-3d-badge">🧊 3D Tactical Isometric Perspective Active</div>
+            </div>
+            <div class="map-legend">
+              <div class="legend-item"><span class="dot" style="background:#059669;"></span> Supplier</div>
+              <div class="legend-item"><span class="dot" style="background:#d97706;"></span> Relief Camp</div>
+              <div class="legend-item"><span class="dot" style="background:#2563eb;"></span> Active Truck</div>
+              <div class="legend-item"><span class="dot" style="background:#db2777;"></span> User SOS Pin</div>
+              <div class="legend-item"><span class="dot" style="background:#dc2626;"></span> Flood Zone</div>
+              <div class="legend-item"><span style="color:#059669;font-weight:800;">━━</span> Safe Detour</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">3D Crisis Network &amp; 5 AI Agents</div>
+              <span class="status-badge st-delivered">● Autonomous</span>
+            </div>
+
+            <div class="globe-box" id="globeBox">
+              <canvas id="globeCanvas"></canvas>
+              <div class="globe-hud">
+                <span class="globe-tag">🌐 3D Supply Network</span>
+                <span class="globe-tag" id="globeStatusTag" style="color:#6ee7b7;border-color:rgba(16,185,129,0.4);">Routes Active</span>
+              </div>
+              <div class="globe-hint">Drag to rotate in 3D</div>
+            </div>
+
+            <div class="agents-status">
+              <div class="agent-chip"><strong>🤖 Intake Q&amp;A Agent</strong><span>Asking Citizens</span></div>
+              <div class="agent-chip"><strong>🧠 Triage &amp; Scarcity</strong><span>Priority Scoring</span></div>
+              <div class="agent-chip"><strong>🌦️ Weather Agent</strong><span id="agWeather">Live Telemetry</span></div>
+              <div class="agent-chip"><strong>🛣️ Route &amp; Dispatch</strong><span>Google Maps Linked</span></div>
+            </div>
+            <div class="agent-feed" id="agentFeed"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: AI INTAKE AGENT + GPS CONCERN BOX -->
+      <section id="concernView" class="view">
+        <div class="concern-grid">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title" id="lblConcernHeader">🤖 AI Emergency Intake &amp; Concern Box</div>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-outline btn-sm" onclick="restartAiInterview()">↺ Restart Q&amp;A</button>
+                <button class="btn btn-primary btn-sm" id="btnDetectGps" onclick="detectUserLocation()">📍 Detect My GPS</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="offline-banner" id="offlineBanner">
+                📶 <b>Offline Mode:</b> Saved to Offline Outbox and auto-syncs when online—or tap <b>SMS (1070)</b> below.
+              </div>
+
+              <div class="step-badge" id="step1Lbl">Step 1 • Verify Your Exact GPS Location</div>
+              <div class="gps-box">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+                  <strong style="font-size:13px;" id="lblTrackedLoc">📡 Tracked Sender Location</strong>
+                  <span id="gpsStatusBadge" class="status-badge st-transit">Click Detect GPS or Map</span>
+                </div>
+                <div class="gps-coords" id="gpsCoordsText">Lat: 13.03820, Lng: 80.22650</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:3px;" id="gpsAddressText">📍 Drag the pink pin or tap anywhere on the map to adjust location.</div>
+                <div id="concernMap" style="margin-top:9px;"></div>
+                <div class="nearest-banner" id="nearestCampBanner">
+                  <span id="nearestCampInfo">⛺ Nearest Safe Shelter: Calculating...</span>
+                  <a id="nearestShelterGmapLink" href="#" target="_blank" rel="noopener" class="btn btn-success btn-sm">🚗 Google Maps Directions</a>
+                </div>
+              </div>
+
+              <div class="step-badge" id="step2Lbl">Step 2 • AI Assistant Check-In (Answers Go Directly to Owner)</div>
+              <div class="ai-chat-shell">
+                <div class="ai-chat-top">
+                  <span>🤖 AI Intake Agent — Assessing Problem &amp; Supply Scarcity</span>
+                  <span class="mono" id="aiStepProgress" style="font-size:11.5px;background:rgba(255,255,255,0.2);padding:2px 8px;border-radius:999px;">Q 1 / 5</span>
+                </div>
+                <div class="ai-chat-messages" id="aiChatMessages"></div>
+                <div class="quick-chips" id="aiQuickChips"></div>
+                <div class="chat-input-row">
+                  <input type="text" id="aiChatInput" placeholder="Type your answer or tap an option above..." onkeydown="if(event.key==='Enter') handleChatSubmit()" />
+                  <button class="btn btn-purple btn-sm" onclick="handleChatSubmit()">Send</button>
+                </div>
+              </div>
+
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <span style="font-size:12px;color:var(--muted);">No data? Use backup SMS helpline:</span>
+                <a id="smsFormBtn" href="sms:1070" class="btn btn-outline btn-sm">📲 Send via SMS (1070)</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title" id="lblQueueHeader">🧠 AI Triage Queue &amp; Track My Help</div>
+              <span class="triage-pill" id="offlineQueuePill" style="display:none;">Outbox: 0 queued</span>
+            </div>
+            <div class="card-body">
+              <div class="concern-list" id="concernList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: OWNER SCARCITY BRIEF -->
+      <section id="ownerBriefView" class="view">
+        <div class="card" style="margin-bottom:18px;">
+          <div class="card-header">
+            <div>
+              <div class="card-title">⚠️ Live Supply Scarcity Radar (Owner Intelligence)</div>
+              <div style="font-size:12.5px;color:var(--muted);">Warehouse counts vs. live citizen scarcity reports</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="switchView('inventoryView')">Manage Full Stock</button>
+          </div>
+          <div class="card-body"><div class="scarcity-grid" id="ownerScarcityGrid"></div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">📋 Citizen Problem &amp; Scarcity Briefs (AI Q&amp;A Transcripts)</div>
+              <div style="font-size:12.5px;color:var(--muted);">Full questions asked by AI and answers from affected citizens</div>
+            </div>
+          </div>
+          <div class="card-body"><div class="concern-list" id="ownerBriefList" style="max-height:none;"></div></div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: SUPPLIES & MEDICINE COUNT -->
+      <section id="inventoryView" class="view">
+        <div class="filter-bar">
+          <div class="pill-group">
+            <button class="pill active" onclick="filterInventory('all', this)">All Supplies</button>
+            <button class="pill" onclick="filterInventory('Medicine', this)">💊 Medicines</button>
+            <button class="pill" onclick="filterInventory('Food & Water', this)">💧 Food &amp; Water</button>
+            <button class="pill" onclick="filterInventory('Emergency Gear', this)">⛺ Emergency Gear</button>
+          </div>
+          <input type="text" id="invSearch" placeholder="Search medicine, water, supplier..." style="padding:9px 13px;border:1px solid var(--border);border-radius:9px;width:250px;font-family:var(--font-sans);font-size:13px;" oninput="renderInventory()" />
+        </div>
+        <div class="inventory-grid" id="inventoryGrid"></div>
+      </section>
+
+      <!-- VIEW 5: FLEET TRACKING & CAMPS -->
+      <section id="deliveriesView" class="view">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Live Relief Shipments &amp; Google Maps Turn-by-Turn</div>
+              <div style="font-size:12.5px;color:var(--muted);">Open any AI safe flood-detour route directly in Google Maps navigation</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openOrderModal()">+ New Dispatch</button>
+          </div>
+          <div class="card-body"><div class="delivery-list" id="deliveryList"></div></div>
+        </div>
+
+        <div class="hubs-split">
+          <div class="card">
+            <div class="card-header"><div class="card-title">⛺ Active Relief Camps</div></div>
+            <div class="card-body"><div class="hubs-grid" id="campsGrid"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">🏭 Regional Supply Hubs</div></div>
+            <div class="card-body"><div class="hubs-grid" id="suppliersGrid"></div></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- GOOGLE MAPS MODAL -->
+  <div class="modal-backdrop" id="gmapModal" onclick="if(event.target===this) closeGoogleMapsModal()">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div>
+          <h3 style="font-size:18px;font-weight:800;">🌍 Google Maps Live View</h3>
+          <p id="gmapModalSub" style="font-size:12.5px;color:var(--muted);">Real Google Maps location &amp; flood-safe directions</p>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="closeGoogleMapsModal()">✕</button>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+        <button class="btn btn-outline btn-sm" onclick="setGmapEmbedType('m')">🗺️ Google Street</button>
+        <button class="btn btn-outline btn-sm" onclick="setGmapEmbedType('k')">🛰️ Google Satellite</button>
+        <a id="gmapExternalPin" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-sm">📍 Open in Google Maps App</a>
+        <a id="gmapActiveRouteLink" href="#" target="_blank" rel="noopener" class="btn btn-success btn-sm">🚗 Navigate Safe Route</a>
+      </div>
+
+      <div id="gmapOfflineNote" style="display:none;background:var(--amber-soft);color:#92400e;padding:14px;border-radius:10px;margin:12px 0;font-size:13px;font-weight:600;">
+        📶 Live Google Maps Embed requires an active internet connection. Use the offline tactical map or SMS (1070) backup.
+      </div>
+      <iframe id="gmapIframe" class="gmap-frame" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src=""></iframe>
+
+      <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;">
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px;">🔑 Optional: Upgrade Main Map to Native Google Maps JS API + Live Traffic</div>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="gmapApiKeyInput" placeholder="Paste Google Maps API Key (AIza...)" style="flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:12.5px;" />
+          <button class="btn btn-primary btn-sm" onclick="activateGoogleMapsApi()">Load Native API</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DISPATCH MODAL -->
+  <div class="modal-backdrop" id="orderModal" onclick="if(event.target===this) closeOrderModal()">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="font-size:18px;font-weight:800;">Dispatch Emergency Supplies</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeOrderModal()">✕</button>
+      </div>
+      <div class="form-group"><label>Destination Camp or SOS Concern</label><select id="orderTarget"></select></div>
+      <div class="form-group"><label>Source Warehouse</label><select id="orderSupplier"></select></div>
+      <div class="form-row">
+        <div class="form-group"><label>Trauma &amp; Med Kits</label><input type="number" id="qtyMed" value="100" min="0" /></div>
+        <div class="form-group"><label>Drinking Water (Liters)</label><input type="number" id="qtyWater" value="350" min="0" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Meal Packs</label><input type="number" id="qtyFood" value="200" min="0" /></div>
+        <div class="form-group"><label>Solar Lanterns / Gear</label><input type="number" id="qtyGear" value="30" min="0" /></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:10px;">
+        <button class="btn btn-outline" onclick="closeOrderModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="submitOrder()">Confirm &amp; Auto-Route</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 0. SECURITY HELPER (XSS ESCAPING) & MODAL KEYBOARD SHORTCUTS
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeOrderModal();
+        closeGoogleMapsModal();
+      }
+    });
+
+    // =========================================================================
+    // 1. GOOGLE MAPS URL BUILDERS & NATIVE JS API LOADER
+    // =========================================================================
+    function buildGoogleMapsRouteUrl(routeCoords) {
+      if (!routeCoords || routeCoords.length < 2) return "https://www.google.com/maps";
+      const origin = `${routeCoords[0][0].toFixed(6)},${routeCoords[0][1].toFixed(6)}`;
+      const dest = `${routeCoords[routeCoords.length - 1][0].toFixed(6)},${routeCoords[routeCoords.length - 1][1].toFixed(6)}`;
+      const mids = routeCoords.slice(1, -1).map(p => `${p[0].toFixed(6)},${p[1].toFixed(6)}`);
+      let url = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(dest)}&travelmode=driving`;
+      if (mids.length > 0) url += `&waypoints=${encodeURIComponent(mids.join("|"))}`;
+      return url;
+    }
+
+    function buildGoogleMapsPinUrl(lat, lng) {
+      return `https://www.google.com/maps/search/?api=1&query=${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}`;
+    }
+
+    let gmapModalState = { lat: 13.0382, lng: 80.2265, type: "m", label: "Active Sector" };
+    function openGoogleMapsModal(lat, lng, label = "Selected Location") {
+      gmapModalState.lat = Number(lat); gmapModalState.lng = Number(lng); gmapModalState.label = label;
+      document.getElementById("gmapModalSub").textContent = `${label} (${gmapModalState.lat.toFixed(4)}, ${gmapModalState.lng.toFixed(4)})`;
+      document.getElementById("gmapExternalPin").href = buildGoogleMapsPinUrl(gmapModalState.lat, gmapModalState.lng);
+      const activeDel = state.deliveries.find(d => d.status !== "Delivered") || state.deliveries[0];
+      document.getElementById("gmapActiveRouteLink").href = activeDel ? buildGoogleMapsRouteUrl(activeDel.route) : buildGoogleMapsPinUrl(gmapModalState.lat, gmapModalState.lng);
+      updateGmapIframe();
+      document.getElementById("gmapModal").classList.add("open");
+    }
+    function closeGoogleMapsModal() { document.getElementById("gmapModal").classList.remove("open"); }
+    function setGmapEmbedType(t) { gmapModalState.type = t; updateGmapIframe(); }
+    function updateGmapIframe() {
+      const offline = isEffectivelyOffline();
+      document.getElementById("gmapOfflineNote").style.display = offline ? "block" : "none";
+      document.getElementById("gmapIframe").style.display = offline ? "none" : "block";
+      if (!offline) {
+        const { lat, lng, type } = gmapModalState;
+        document.getElementById("gmapIframe").src = `https://maps.google.com/maps?q=${lat},${lng}&t=${type}&z=14&output=embed`;
+      }
+    }
+
+    let nativeGmap = null, nativeStaticItems = [], nativeVehicleMarkers = {};
+    function activateGoogleMapsApi() {
+      const key = document.getElementById("gmapApiKeyInput").value.trim();
+      if (!key) return showToast("Please enter a valid Google Maps JavaScript API key.");
+      if (window.google && window.google.maps) { initNativeGoogleMap(); closeGoogleMapsModal(); return; }
+      const s = document.createElement("script");
+      s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&callback=onGoogleMapsLoaded`;
+      s.async = true; s.defer = true;
+      s.onerror = () => showToast("Failed to load Google Maps API. Check your key or billing.");
+      document.head.appendChild(s);
+    }
+
+    window.onGoogleMapsLoaded = function() {
+      initNativeGoogleMap();
+      closeGoogleMapsModal();
+      showToast("✅ Upgraded main map to native Google Maps + Live Traffic!");
+    };
+
+    function initNativeGoogleMap() {
+      document.getElementById("map").style.display = "none";
+      const gDiv = document.getElementById("googleMapCanvas");
+      gDiv.style.display = "block";
+      nativeGmap = new google.maps.Map(gDiv, {
+        center: { lat: 13.05, lng: 80.21 }, zoom: 12, tilt: 45, mapTypeId: isSatellite ? "hybrid" : "roadmap"
+      });
+      new google.maps.TrafficLayer().setMap(nativeGmap);
+      renderNativeGoogleMapStatic();
+      updateNativeGoogleVehicleMarkers();
+    }
+
+    function renderNativeGoogleMapStatic() {
+      if (!nativeGmap || !window.google) return;
+      nativeStaticItems.forEach(item => item.setMap(null));
+      nativeStaticItems = [];
+      state.hazards.forEach(h => {
+        nativeStaticItems.push(new google.maps.Circle({
+          map: nativeGmap, center: { lat: h.lat, lng: h.lng }, radius: h.radius,
+          fillColor: "#dc2626", fillOpacity: 0.25, strokeColor: "#dc2626", strokeWeight: 2
+        }));
+      });
+      state.suppliers.forEach(s => nativeStaticItems.push(new google.maps.Marker({ position: { lat: s.lat, lng: s.lng }, map: nativeGmap, title: `Supplier: ${s.name}`, label: "S" })));
+      state.camps.forEach(c => nativeStaticItems.push(new google.maps.Marker({ position: { lat: c.lat, lng: c.lng }, map: nativeGmap, title: `Camp: ${c.name}`, label: "C" })));
+      state.concerns.forEach(c => nativeStaticItems.push(new google.maps.Marker({ position: { lat: c.lat, lng: c.lng }, map: nativeGmap, title: `SOS: ${c.id}`, label: "!" })));
+      state.deliveries.forEach(d => {
+        nativeStaticItems.push(new google.maps.Polyline({
+          map: nativeGmap, path: d.route.map(p => ({ lat: p[0], lng: p[1] })),
+          strokeColor: d.status === "Delivered" ? "#94a3b8" : "#059669", strokeWeight: 4
+        }));
+      });
+    }
+
+    function updateNativeGoogleVehicleMarkers() {
+      if (!nativeGmap || !window.google) return;
+      state.deliveries.forEach(d => {
+        if (d.status === "Delivered") {
+          if (nativeVehicleMarkers[d.id]) { nativeVehicleMarkers[d.id].setMap(null); delete nativeVehicleMarkers[d.id]; }
+          return;
+        }
+        const pos = interpolateAlongRoute(d.route, d.progress);
+        if (nativeVehicleMarkers[d.id]) {
+          nativeVehicleMarkers[d.id].setPosition({ lat: pos[0], lng: pos[1] });
+        } else {
+          nativeVehicleMarkers[d.id] = new google.maps.Marker({
+            position: { lat: pos[0], lng: pos[1] }, map: nativeGmap, title: `${d.vehicle} (${d.eta})`, label: "🚚"
+          });
+        }
+      });
+    }
+
+    // =========================================================================
+    // 2. TACTILE 3D CARD TILT & THREE.JS GLOBE
+    // =========================================================================
+    function attach3DTilt() {
+      if (window.matchMedia("(pointer: coarse)").matches) return;
+      document.querySelectorAll(".tilt-card").forEach(card => {
+        if (card.dataset.tiltBound) return;
+        card.dataset.tiltBound = "1";
+        card.addEventListener("mousemove", (e) => {
+          const rect = card.getBoundingClientRect();
+          const x = (e.clientX - rect.left) / rect.width - 0.5;
+          const y = (e.clientY - rect.top) / rect.height - 0.5;
+          card.style.transform = `perspective(750px) rotateX(${(-y * 8).toFixed(2)}deg) rotateY(${(x * 8).toFixed(2)}deg) translateY(-3px)`;
+        });
+        card.addEventListener("mouseleave", () => { card.style.transform = ""; });
+      });
+    }
+
+    let globeApi = { pulseAlert: () => {}, spawnArc: () => {}, resize: () => {} };
+    (function init3DGlobe() {
+      try {
+        if (typeof THREE === "undefined") return;
+        const box = document.getElementById("globeBox"), canvas = document.getElementById("globeCanvas");
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(42, (box.clientWidth || 320) / (box.clientHeight || 185), 0.1, 100);
+        camera.position.z = 4.1;
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(box.clientWidth || 320, box.clientHeight || 185);
+
+        const group = new THREE.Group();
+        scene.add(group);
+        group.add(new THREE.Mesh(new THREE.SphereGeometry(1.32, 32, 32), new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.85 })));
+        const wire = new THREE.Mesh(new THREE.SphereGeometry(1.34, 20, 14), new THREE.MeshBasicMaterial({ color: 0x3b82f6, wireframe: true, transparent: true, opacity: 0.35 }));
+        group.add(wire);
+        const ring = new THREE.Mesh(new THREE.RingGeometry(1.62, 1.66, 64), new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.45 }));
+        ring.rotation.x = Math.PI / 2.6;
+        group.add(ring);
+
+        const latLngToVec = (lat, lng, r = 1.36) => {
+          const phi = (90 - lat) * (Math.PI / 180), theta = (lng + 180) * (Math.PI / 180);
+          return new THREE.Vector3(-r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(theta));
+        };
+        const addNode = (lat, lng, color, size = 0.055) => {
+          const m = new THREE.Mesh(new THREE.SphereGeometry(size, 12, 12), new THREE.MeshBasicMaterial({ color }));
+          m.position.copy(latLngToVec(lat, lng)); group.add(m);
+        };
+        addNode(13.11, 80.15, 0x10b981, 0.065); addNode(12.99, 80.11, 0x10b981, 0.06);
+        addNode(13.00, 80.25, 0xf59e0b, 0.065); addNode(28.61, 77.20, 0x38bdf8, 0.05);
+
+        const arcs = [];
+        function spawn3DArc(colorHex = 0x10b981) {
+          const p1 = latLngToVec(13.11 + (Math.random() - 0.5) * 8, 80.15 + (Math.random() - 0.5) * 8, 1.35);
+          const p2 = latLngToVec(13.00 + (Math.random() - 0.5) * 20, 80.25 + (Math.random() - 0.5) * 20, 1.35);
+          const mid = p1.clone().add(p2).multiplyScalar(0.5).normalize().multiplyScalar(1.95);
+          const mesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(p1, mid, p2), 24, 0.018, 6, false), new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95 }));
+          group.add(mesh); arcs.push({ mesh, life: 1.0 });
+        }
+        spawn3DArc(0x10b981);
+
+        let dragging = false, prevX = 0, prevY = 0;
+        group.rotation.y = -2.2; group.rotation.x = 0.28;
+        box.addEventListener("pointerdown", (e) => { dragging = true; prevX = e.clientX; prevY = e.clientY; });
+        window.addEventListener("pointerup", () => { dragging = false; });
+        window.addEventListener("pointermove", (e) => {
+          if (!dragging) return;
+          group.rotation.y += (e.clientX - prevX) * 0.008; group.rotation.x += (e.clientY - prevY) * 0.008;
+          prevX = e.clientX; prevY = e.clientY;
+        });
+
+        let alertTimer = 0;
+        globeApi.pulseAlert = () => {
+          alertTimer = 90; wire.material.color.setHex(0xef4444); ring.material.color.setHex(0xef4444); spawn3DArc(0xef4444);
+          document.getElementById("globeStatusTag").textContent = "⚠️ Hazard Rerouting";
+          document.getElementById("globeStatusTag").style.color = "#fca5a5";
+        };
+        globeApi.spawnArc = () => {
+          spawn3DArc(0x10b981);
+          document.getElementById("globeStatusTag").textContent = "🚚 Supply Arc Active";
+          document.getElementById("globeStatusTag").style.color = "#6ee7b7";
+        };
+        globeApi.resize = () => {
+          if (!box.clientWidth || !box.clientHeight) return;
+          camera.aspect = box.clientWidth / box.clientHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(box.clientWidth, box.clientHeight);
+        };
+
+        function animate() {
+          requestAnimationFrame(animate);
+          if (!dragging) group.rotation.y += 0.0045;
+          ring.rotation.z += 0.006;
+          if (alertTimer > 0 && --alertTimer === 0) {
+            wire.material.color.setHex(0x3b82f6); ring.material.color.setHex(0x10b981);
+            document.getElementById("globeStatusTag").textContent = "Routes Active";
+            document.getElementById("globeStatusTag").style.color = "#6ee7b7";
+          }
+          for (let i = arcs.length - 1; i >= 1; i--) {
+            arcs[i].life -= 0.004; arcs[i].mesh.material.opacity = Math.max(0, arcs[i].life);
+            if (arcs[i].life <= 0) { group.remove(arcs[i].mesh); arcs.splice(i, 1); }
+          }
+          renderer.render(scene, camera);
+        }
+        animate();
+        window.addEventListener("resize", globeApi.resize);
+      } catch (err) {}
+    })();
+
+    // =========================================================================
+    // 3. MULTILINGUAL DICTIONARY (EN / HI / TA)
+    // =========================================================================
+    const LANG = {
+      en: {
+        citBannerTitle: "Need Urgent Medicine, Food, Water, or Rescue?",
+        citBannerSub: "Answer 5 quick questions from our AI Assistant below. Your GPS & supply scarcity go directly to the rescue owner.",
+        lblConcernHeader: "🤖 AI Emergency Intake & Concern Box",
+        btnDetectGps: "📍 Detect My GPS",
+        lblTrackedLoc: "📡 Tracked Sender Location",
+        step1Lbl: "Step 1 • Verify Your Exact GPS Location",
+        step2Lbl: "Step 2 • AI Assistant Check-In (Answers Go Directly to Owner)",
+        lblQueueHeader: "🧠 AI Triage Queue & Track My Help",
+        q1: "Hi! I am the AegisRelief AI Field Agent. What is the main emergency you are facing right now?",
+        q2: "Which essential supplies are scarce or finished at your location right now?",
+        q3: "How long will your remaining water, food, or medicines last?",
+        q4: "How many people are with you, and are there elderly, infants, or critically ill patients?",
+        q5: "Can a delivery truck reach your street, or is the road flooded? (Also share your name/phone if possible)"
+      },
+      hi: {
+        citBannerTitle: "तत्काल दवाई, भोजन, पानी या बचाव सहायता चाहिए?",
+        citBannerSub: "नीचे हमारे AI सहायक के 5 छोटे सवालों का जवाब दें। आपकी GPS और आपूर्ति की कमी सीधे कंट्रोल रूम तक पहुँचेगी।",
+        lblConcernHeader: "🤖 AI आपातकालीन पूछताछ और सहायता बॉक्स",
+        btnDetectGps: "📍 मेरा GPS पता करें",
+        lblTrackedLoc: "📡 आपकी ट्रैक की गई लोकेशन",
+        step1Lbl: "चरण 1 • अपनी सटीक GPS लोकेशन सत्यापित करें",
+        step2Lbl: "चरण 2 • AI सहायक जांच (सीधे ओनर को रिपोर्ट)",
+        lblQueueHeader: "🧠 AI प्राथमिकता सूची और सहायता ट्रैकिंग",
+        q1: "नमस्ते! मैं AegisRelief AI एजेंट हूँ। अभी आप किस मुख्य आपात स्थिति का सामना कर रहे हैं?",
+        q2: "आपके स्थान पर अभी कौन सी ज़रूरी चीज़ें कम या ख़त्म हो गई हैं?",
+        q3: "आपका बचा हुआ पानी, भोजन या दवाई कितने समय तक चलेगा?",
+        q4: "आपके साथ कितने लोग हैं, और क्या कोई बुज़ुर्ग, शिशु या गंभीर मरीज़ हैं?",
+        q5: "क्या राहत ट्रक आपकी गली तक आ सकता है या सड़क पानी में डूबी है? (अपना नाम/फ़ोन भी लिखें)"
+      },
+      ta: {
+        citBannerTitle: "அவசர மருந்து, உணவு, குடிநீர் அல்லது மீட்பு தேவையா?",
+        citBannerSub: "கீழே உள்ள எங்கள் AI உதவியாளரின் 5 கேள்விகளுக்குப் பதிலளிக்கவும். உங்கள் GPS மற்றும் பொருள் பற்றாக்குறை நேரடியாக நிர்வாகிக்குச் செல்லும்.",
+        lblConcernHeader: "🤖 AI அவசர விசாரணை & உதவிப் பெட்டி",
+        btnDetectGps: "📍 என் GPS இருப்பிடத்தைக் கண்டறி",
+        lblTrackedLoc: "📡 கண்டறியப்பட்ட இருப்பிடம்",
+        step1Lbl: "படி 1 • உங்கள் சரியான GPS இருப்பிடத்தை உறுதி செய்யவும்",
+        step2Lbl: "படி 2 • AI உதவியாளர் கேள்விகள் (நேரடியாக நிர்வாகிக்கு)",
+        lblQueueHeader: "🧠 AI முன்னுரிமை பட்டியல் & உதவி கண்காணிப்பு",
+        q1: "வணக்கம்! நான் AegisRelief AI உதவியாளர். இப்போது நீங்கள் சந்திக்கும் முக்கிய அவசர நிலை என்ன?",
+        q2: "உங்கள் இடத்தில் இப்போது எந்த அத்தியாவசியப் பொருட்கள் பற்றாக்குறையாக உள்ளன?",
+        q3: "உங்களிடம் உள்ள குடிநீர், உணவு அல்லது மருந்து எவ்வளவு நேரம் வரை போதும்?",
+        q4: "எத்தனை பேர் உள்ளனர்? முதியவர்கள், குழந்தைகள் அல்லது தீவிர நோயாளிகள் உள்ளனரா?",
+        q5: "நிவாரண வாகனம் உங்கள் தெருவுக்கு வர முடியுமா அல்லது சாலை வெள்ளத்தில் உள்ளதா? (பெயர்/தொலைபேசியும் தரவும்)"
+      }
+    };
+
+    let currentLang = "en";
+    function setLang(code, btn) {
+      currentLang = code;
+      document.querySelectorAll(".lang-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const t = LANG[code];
+      ["citBannerTitle","citBannerSub","lblConcernHeader","btnDetectGps","lblTrackedLoc","step1Lbl","step2Lbl","lblQueueHeader"].forEach(id => {
+        const el = document.getElementById(id); if (el) el.textContent = t[id];
+      });
+      restartAiInterview();
+    }
+
+    // =========================================================================
+    // 4. STATE, AI TRIAGE & HAVERSINE ROUTING
+    // =========================================================================
+    const DEFAULT_STATE = {
+      suppliers: [
+        { id: "SUP-1", name: "Ambattur Central Medical Depot", lat: 13.1143, lng: 80.1548, status: "Operational", capacity: "92%" },
+        { id: "SUP-2", name: "Sriperumbudur Logistics Hub", lat: 12.9950, lng: 80.1150, status: "Operational", capacity: "84%" },
+        { id: "SUP-3", name: "Ennore Port Relief Warehouse", lat: 13.1650, lng: 80.2950, status: "Operational", capacity: "76%" }
+      ],
+      camps: [
+        { id: "CMP-1", name: "Adyar Flood Relief Shelter", lat: 13.0012, lng: 80.2565, people: 840, urgency: "Critical", needs: "Insulin, Trauma Kits, Water" },
+        { id: "CMP-2", name: "Velachery Community Hospital", lat: 12.9784, lng: 80.2180, people: 520, urgency: "High", needs: "Antibiotics, ORS, Drinking Water" },
+        { id: "CMP-3", name: "T. Nagar Civic Rescue Center", lat: 13.0418, lng: 80.2341, people: 610, urgency: "Moderate", needs: "Food Packs, Solar Lanterns" }
+      ],
+      inventory: [
+        { id: "INV-1", name: "Emergency Trauma & First-Aid Kits", category: "Medicine", count: 680, max: 1000, unit: "kits", supplier: "Ambattur Central Medical Depot", note: "Sterile surgical + bandages" },
+        { id: "INV-2", name: "Insulin & Cold-Chain Vials", category: "Medicine", count: 145, max: 500, unit: "vials", supplier: "Ambattur Central Medical Depot", note: "2°C–8°C solar cooler ready" },
+        { id: "INV-3", name: "Broad-Spectrum Antibiotics", category: "Medicine", count: 920, max: 1200, unit: "packs", supplier: "Sriperumbudur Logistics Hub", note: "Amoxicillin / Azithromycin" },
+        { id: "INV-4", name: "ORS & Water Purification Tablets", category: "Medicine", count: 2400, max: 3000, unit: "strips", supplier: "Ambattur Central Medical Depot", note: "Waterborne prevention" },
+        { id: "INV-5", name: "Potable Drinking Water", category: "Food & Water", count: 4800, max: 8000, unit: "liters", supplier: "Sriperumbudur Logistics Hub", note: "20L sealed jerrycans" },
+        { id: "INV-6", name: "Ready-to-Eat High-Energy Meals", category: "Food & Water", count: 3150, max: 5000, unit: "packs", supplier: "Ennore Port Relief Warehouse", note: "No-cook 2000 kcal packs" },
+        { id: "INV-7", name: "Infant Formula & Baby Nutrition", category: "Food & Water", count: 190, max: 600, unit: "tins", supplier: "Sriperumbudur Logistics Hub", note: "Low stock alert" },
+        { id: "INV-8", name: "Waterproof Solar Lanterns", category: "Emergency Gear", count: 420, max: 700, unit: "units", supplier: "Ennore Port Relief Warehouse", note: "USB phone charging" },
+        { id: "INV-9", name: "Heavy-Duty Shelter Tarpaulins", category: "Emergency Gear", count: 310, max: 500, unit: "sheets", supplier: "Ennore Port Relief Warehouse", note: "4m x 6m reinforced" }
+      ],
+      hazards: [
+        { id: "HAZ-1", name: "Cooum River Overflow Zone", lat: 13.069, lng: 80.235, radius: 1350, severity: "Severe Flooding" },
+        { id: "HAZ-2", name: "Saidapet Bridge Submergence", lat: 13.021, lng: 80.223, radius: 1050, severity: "Road Submerged" }
+      ],
+      concerns: [
+        {
+          id: "SOS-101", name: "Meenakshi R. (+91 98401xxxxx)", category: "Medical", urgency: "Critical",
+          people: 18, message: "Elderly diabetic patients trapped on 1st floor; insulin finished & zero drinking water left.",
+          scarcityItems: ["Insulin / Cold-Chain Meds", "Drinking Water"],
+          scarcityWindow: "0 hrs (Finished)", accessType: "Boat / 4x4 Only",
+          qaTranscript: [
+            { q: "Main emergency?", a: "Medical emergency (Diabetic patients trapped)" },
+            { q: "Supplies scarce/finished?", a: "Insulin vials & Drinking water" },
+            { q: "How long will stock last?", a: "0 hrs — Completely finished" },
+            { q: "People & risk?", a: "18 people (Elderly & Diabetic)" },
+            { q: "Road access?", a: "Waist-deep water — Boat / 4x4 required" }
+          ],
+          lat: 13.0165, lng: 80.2410, address: "Kotturpuram Basin Sector, Chennai", accuracy: 28,
+          status: "AI Dispatched", timestamp: "8 mins ago", offlineQueued: false
+        }
+      ],
+      deliveries: []
+    };
+
+    const STORAGE_KEY = "aegis_relief_final";
+    let state;
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      state = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(DEFAULT_STATE));
+    } catch (e) {
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+
+    function computeTriageScore(c) {
+      let score = c.urgency === "Critical" ? 52 : c.urgency === "High" ? 35 : 18;
+      let reasons = [c.urgency + " urgency"];
+      if (c.category === "Medical") { score += 14; reasons.push("Medical emergency"); }
+      else if (c.category === "Rescue") { score += 14; reasons.push("Evacuation needed"); }
+      else if (c.category === "RoadBlock") { score += 10; reasons.push("Route hazard"); }
+      else { score += 9; reasons.push("Supply shortage"); }
+      if ((c.scarcityWindow || "").includes("0 hrs")) { score += 15; reasons.push("Zero supplies remaining"); }
+      else if ((c.scarcityWindow || "").includes("< 6")) { score += 9; reasons.push("<6h stock left"); }
+      const msg = (c.message || "").toLowerCase();
+      if (/insulin|heart|oxygen|bleed|pregnant|dialysis|asthma|medicine/.test(msg)) { score += 14; reasons.push("Critical medical keyword"); }
+      if (/baby|infant|child|elderly|old|senior|grand/.test(msg)) { score += 10; reasons.push("Vulnerable group"); }
+      if (/trap|roof|rising|stuck|water|drown|floor|boat/.test(msg)) { score += 8; reasons.push("Flood entrapment"); }
+      const pplBonus = Math.min(8, Math.floor((c.people || 1) / 4));
+      if (pplBonus > 0) { score += pplBonus; reasons.push(`${c.people} people`); }
+      return { score: Math.min(99, score), reasons: reasons.join(" • ") };
+    }
+
+    function haversineKm(lat1, lng1, lat2, lng2) {
+      const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLng = (lng2 - lng1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function computeSafeRoute(startLat, startLng, endLat, endLng) {
+      const refLat = (startLat + endLat) / 2, mLat = 110540, mLng = 111320 * Math.cos(refLat * Math.PI / 180);
+      const toXY = (la, ln) => ({ x: (ln - startLng) * mLng, y: (la - startLat) * mLat });
+      const toLL = (x, y) => [startLat + y / mLat, startLng + x / mLng];
+      const A = toXY(startLat, startLng), B = toXY(endLat, endLng);
+      const abX = B.x - A.x, abY = B.y - A.y, abLenSq = abX * abX + abY * abY || 1, abLen = Math.sqrt(abLenSq);
+
+      let waypoints = [[startLat, startLng]], avoidedHazards = [];
+      state.hazards.forEach(h => {
+        const H = toXY(h.lat, h.lng);
+        let t = Math.max(0, Math.min(1, ((H.x - A.x) * abX + (H.y - A.y) * abY) / abLenSq));
+        const cx = A.x + t * abX, cy = A.y + t * abY;
+        if (Math.hypot(H.x - cx, H.y - cy) < h.radius * 1.15) {
+          avoidedHazards.push(h.name);
+          const pX = -abY / abLen, pY = abX / abLen, det = h.radius * 1.38;
+          const side = ((H.x - cx) * pX + (H.y - cy) * pY) > 0 ? -1 : 1;
+          waypoints.push(toLL(H.x + side * pX * det, H.y + side * pY * det));
+        }
+      });
+      waypoints.push([endLat, endLng]);
+
+      let totalKm = 0;
+      for (let i = 0; i < waypoints.length - 1; i++) totalKm += haversineKm(waypoints[i][0], waypoints[i][1], waypoints[i + 1][0], waypoints[i + 1][1]);
+      return {
+        route: waypoints,
+        blockedRoute: avoidedHazards.length ? [[startLat, startLng], [endLat, endLng]] : null,
+        distanceKm: totalKm.toFixed(1),
+        etaMins: Math.max(4, Math.round((totalKm / 34) * 60)),
+        avoidedHazards
+      };
+    }
+
+    if (state.deliveries.length === 0) {
+      const r1 = computeSafeRoute(state.suppliers[0].lat, state.suppliers[0].lng, state.camps[0].lat, state.camps[0].lng);
+      const r2 = computeSafeRoute(state.suppliers[1].lat, state.suppliers[1].lng, state.camps[1].lat, state.camps[1].lng);
+      state.deliveries = [
+        {
+          id: "ORD-8401", vehicle: "Truck TN-09-ER-402", supplierId: "SUP-1", targetName: state.camps[0].name,
+          items: "180 Trauma Kits, 600L Water, 300 Meals", status: r1.avoidedHazards.length ? "Rerouted Safely" : "In Transit",
+          distanceKm: r1.distanceKm, eta: `${r1.etaMins} mins`, progress: 0.28, route: r1.route, blockedRoute: r1.blockedRoute
+        },
+        {
+          id: "ORD-8402", vehicle: "MedVan TN-02-MV-118", supplierId: "SUP-2", targetName: state.camps[1].name,
+          items: "90 Insulin Vials, 240 Antibiotics, 400L Water", status: r2.avoidedHazards.length ? "Rerouted Safely" : "In Transit",
+          distanceKm: r2.distanceKm, eta: `${r2.etaMins} mins`, progress: 0.52, route: r2.route, blockedRoute: r2.blockedRoute
+        }
+      ];
+      saveState();
+    }
+
+    // =========================================================================
+    // 5. AI INTAKE INTERVIEWER AGENT
+    // =========================================================================
+    let interview = {
+      step: 0, category: "Medical", urgency: "Critical",
+      scarcityItems: [], scarcityWindow: "< 6 hours",
+      people: 8, riskNote: "", accessType: "Truck Accessible",
+      name: "Citizen SOS", qaTranscript: []
+    };
+
+    function appendChat(sender, html) {
+      const box = document.getElementById("aiChatMessages");
+      const div = document.createElement("div");
+      div.className = `chat-bubble ${sender === "ai" ? "chat-ai" : "chat-user"}`;
+      div.innerHTML = html;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderStepChips() {
+      const chips = document.getElementById("aiQuickChips");
+      document.getElementById("aiStepProgress").textContent = `Q ${Math.min(5, interview.step + 1)} / 5`;
+
+      if (interview.step === 0) {
+        chips.innerHTML = [
+          { label: "💊 Medical / Medicine Emergency", val: "Medical Emergency", cat: "Medical" },
+          { label: "💧 Severe Water / Food Scarcity", val: "Water & Food Scarcity", cat: "WaterFood" },
+          { label: "🚤 Trapped in Rising Flood", val: "Trapped in Floodwater", cat: "Rescue" },
+          { label: "🚧 Road Blocked / Collapsed", val: "Blocked Flooded Road", cat: "RoadBlock" }
+        ].map(o => `<button class="q-chip" onclick="answerStep0('${o.val}','${o.cat}')">${o.label}</button>`).join("");
+      } else if (interview.step === 1) {
+        const items = ["Drinking Water", "Insulin / Chronic Meds", "First-Aid / Antibiotics", "Food / Baby Formula", "Solar Light / Power"];
+        chips.innerHTML = items.map(it => {
+          const sel = interview.scarcityItems.includes(it) ? "selected" : "";
+          return `<button class="q-chip ${sel}" onclick="toggleScarcityChip('${it}')">${sel ? "✓ " : ""}${it}</button>`;
+        }).join("") + `<button class="btn btn-purple btn-sm" onclick="confirmScarcityItems()">Confirm Scarce Items →</button>`;
+      } else if (interview.step === 2) {
+        chips.innerHTML = [
+          { label: "🔴 0 hrs — Finished Now", val: "0 hrs (Finished)", urg: "Critical" },
+          { label: "🟠 Under 6 hours left", val: "< 6 hours left", urg: "Critical" },
+          { label: "🟡 6 to 24 hours left", val: "6–24 hours left", urg: "High" },
+          { label: "🟢 1–2 days (Low)", val: "1–2 days", urg: "Moderate" }
+        ].map(o => `<button class="q-chip" onclick="answerStep2('${o.val}','${o.urg}')">${o.label}</button>`).join("");
+      } else if (interview.step === 3) {
+        chips.innerHTML = [
+          { label: "👵 5–15 people (Elderly / Diabetic)", ppl: 10, note: "Elderly & Diabetic patients" },
+          { label: "👶 5–15 people (Infants / Pregnant)", ppl: 12, note: "Infants / Pregnant women" },
+          { label: "🩹 1–4 people (Injured)", ppl: 3, note: "Injured needing trauma aid" },
+          { label: "👥 25+ people (Group Shelter)", ppl: 28, note: "Large stranded group" }
+        ].map(o => `<button class="q-chip" onclick="answerStep3(${o.ppl},'${o.note}')">${o.label}</button>`).join("");
+      } else if (interview.step === 4) {
+        chips.innerHTML = [
+          { label: "🚚 Truck Can Reach", acc: "Truck Accessible" },
+          { label: "🚙 Knee-Deep Water (4x4 Van)", acc: "4x4 / High-Clearance Only" },
+          { label: "🚤 Deep Flood (Boat Only)", acc: "Boat / Air Drop Only" }
+        ].map(o => `<button class="q-chip" onclick="answerStep4('${o.acc}')">${o.label}</button>`).join("");
+      } else {
+        chips.innerHTML = `<button class="btn btn-outline btn-sm" onclick="restartAiInterview()">↺ Start Another AI Assessment</button>`;
+      }
+    }
+
+    function restartAiInterview() {
+      interview = {
+        step: 0, category: "Medical", urgency: "Critical", scarcityItems: [], scarcityWindow: "< 6 hours",
+        people: 8, riskNote: "", accessType: "Truck Accessible", name: "Citizen SOS", qaTranscript: []
+      };
+      document.getElementById("aiChatMessages").innerHTML = "";
+      appendChat("ai", `<b>🤖 AI Field Agent:</b> ${escapeHtml(LANG[currentLang].q1)}`);
+      renderStepChips();
+    }
+
+    function answerStep0(label, cat) {
+      interview.category = cat; interview.qaTranscript.push({ q: "Main emergency?", a: label });
+      appendChat("user", escapeHtml(label)); interview.step = 1;
+      setTimeout(() => { appendChat("ai", `<b>🤖 AI Field Agent:</b> ${escapeHtml(LANG[currentLang].q2)} <i>(Tap all that apply, then Confirm)</i>`); renderStepChips(); }, 220);
+    }
+    function toggleScarcityChip(item) {
+      const idx = interview.scarcityItems.indexOf(item);
+      if (idx >= 0) interview.scarcityItems.splice(idx, 1); else interview.scarcityItems.push(item);
+      renderStepChips();
+    }
+    function confirmScarcityItems() {
+      if (interview.scarcityItems.length === 0) interview.scarcityItems = ["Drinking Water", "First-Aid / Antibiotics"];
+      const ans = interview.scarcityItems.join(", ");
+      interview.qaTranscript.push({ q: "Supplies scarce/finished?", a: ans });
+      appendChat("user", `Scarce: ${escapeHtml(ans)}`); interview.step = 2;
+      setTimeout(() => { appendChat("ai", `<b>🤖 AI Field Agent:</b> ${escapeHtml(LANG[currentLang].q3)}`); renderStepChips(); }, 220);
+    }
+    function answerStep2(win, urg) {
+      interview.scarcityWindow = win; interview.urgency = urg;
+      interview.qaTranscript.push({ q: "How long will stock last?", a: win });
+      appendChat("user", escapeHtml(win)); interview.step = 3;
+      setTimeout(() => { appendChat("ai", `<b>🤖 AI Field Agent:</b> ${escapeHtml(LANG[currentLang].q4)}`); renderStepChips(); }, 220);
+    }
+    function answerStep3(ppl, note) {
+      interview.people = ppl; interview.riskNote = note;
+      interview.qaTranscript.push({ q: "People & risk?", a: `${ppl} people (${note})` });
+      appendChat("user", `${ppl} people — ${escapeHtml(note)}`); interview.step = 4;
+      setTimeout(() => { appendChat("ai", `<b>🤖 AI Field Agent:</b> ${escapeHtml(LANG[currentLang].q5)}`); renderStepChips(); }, 220);
+    }
+    function answerStep4(acc, customText = "") {
+      interview.accessType = acc; if (customText) interview.name = customText;
+      interview.qaTranscript.push({ q: "Road access & contact?", a: customText ? `${acc} • ${customText}` : acc });
+      appendChat("user", escapeHtml(customText ? `${acc} (${customText})` : acc));
+      interview.step = 5; finalizeInterviewSOS();
+    }
+
+    function handleChatSubmit() {
+      const inp = document.getElementById("aiChatInput"), text = inp.value.trim();
+      if (!text) return; inp.value = "";
+      if (interview.step === 0) {
+        const l = text.toLowerCase();
+        answerStep0(text, /med|insulin|sick|bleed/.test(l) ? "Medical" : /trap|flood|boat/.test(l) ? "Rescue" : /road|block/.test(l) ? "RoadBlock" : "WaterFood");
+      } else if (interview.step === 1) { interview.scarcityItems.push(text); confirmScarcityItems(); }
+      else if (interview.step === 2) { answerStep2(text, /0|none|empty|finish|urgent/.test(text.toLowerCase()) ? "Critical" : "High"); }
+      else if (interview.step === 3) { const n = text.match(/\d+/); answerStep3(n ? parseInt(n[0]) : 6, text); }
+      else if (interview.step === 4) {
+        const l = text.toLowerCase();
+        answerStep4(/boat|deep|chest|neck/.test(l) ? "Boat / Air Drop Only" : /flood|knee|water/.test(l) ? "4x4 / High-Clearance Only" : "Truck Accessible", text);
+      }
+    }
+
+    function finalizeInterviewSOS() {
+      const offline = isEffectivelyOffline();
+      const summaryMsg = `${interview.riskNote || "Needs urgent help"} • Scarce: ${interview.scarcityItems.join(", ")} (${interview.scarcityWindow}) • Access: ${interview.accessType}`;
+      const sos = {
+        id: "SOS-" + Math.floor(102 + Math.random() * 890),
+        name: interview.name, category: interview.category, urgency: interview.urgency, people: interview.people,
+        message: summaryMsg, scarcityItems: [...interview.scarcityItems], scarcityWindow: interview.scarcityWindow,
+        accessType: interview.accessType, qaTranscript: [...interview.qaTranscript],
+        lat: userLocation.lat, lng: userLocation.lng, address: userLocation.address, accuracy: userLocation.accuracy,
+        status: offline ? "Queued Offline" : "AI Dispatched", timestamp: "Just now", offlineQueued: offline
+      };
+      state.concerns.unshift(sos);
+      const tri = computeTriageScore(sos);
+
+      if (offline) {
+        appendChat("ai", `<b>🤖 AI Field Agent:</b> ⚠️ Offline. Saved <b>${sos.id}</b> to Outbox! Tap <b>SMS (1070)</b> below.`);
+      } else {
+        addAgentLog("Intake Agent", `🗣️ Interviewed <b>${escapeHtml(sos.id)}</b>. Scarcity: <b>${escapeHtml(sos.scarcityItems.join(", "))}</b> (${escapeHtml(sos.scarcityWindow)}).`, "supply");
+        addAgentLog("Triage Agent", `🧠 Scored <b>${escapeHtml(sos.id)}</b> at <b>${tri.score}/100</b> (${escapeHtml(tri.reasons)}).`, "alert");
+        globeApi.pulseAlert();
+        if (sos.category === "RoadBlock") {
+          state.hazards.push({ id: "HAZ-" + Date.now(), name: `Reported Blockage (${sos.address})`, lat: sos.lat, lng: sos.lng, radius: 900, severity: "User Reported Hazard" });
+          recalculateActiveRoutes(sos.address);
+          appendChat("ai", `<b>🤖 AI Field Agent:</b> ✅ Marked road hazard and rerouted trucks!`);
+        } else {
+          let bestSup = state.suppliers[0], bestDist = Infinity;
+          state.suppliers.forEach(s => { const d = haversineKm(s.lat, s.lng, sos.lat, sos.lng); if (d < bestDist) { bestDist = d; bestSup = s; } });
+          const needsInsulin = sos.scarcityItems.some(x => /Insulin/i.test(x));
+          const needsMed = sos.scarcityItems.some(x => /First-Aid|med/i.test(x));
+          createReliefOrderToCoords(
+            bestSup.id, `${sos.id}: ${sos.name}`, sos.lat, sos.lng,
+            needsMed || needsInsulin ? Math.max(25, sos.people * 2) : 15,
+            sos.scarcityItems.some(x => /Water/i.test(x)) ? Math.max(80, sos.people * 4) : 50,
+            sos.scarcityItems.some(x => /Food/i.test(x)) ? Math.max(40, sos.people * 2) : 30,
+            10,
+            needsInsulin ? Math.max(10, sos.people) : 0
+          );
+          appendChat("ai", `<b>🤖 AI Field Agent:</b> ✅ Brief sent to Owner! Assigned <b>AI Triage ${tri.score}/100</b> and dispatched relief.`);
+        }
+      }
+      renderStepChips(); saveState(); renderConcerns(); renderOwnerBrief(); renderStaticMapLayers(); updateVehicleMarkers(); updateKPIs(); updateNetworkUI(); updateSmsLink();
+      showToast(`🤖 AI Interview complete! ${sos.id} sent to Owner Brief.`);
+    }
+
+    function askOwnerFollowUp(concernId) {
+      const c = state.concerns.find(x => x.id === concernId);
+      if (!c) return;
+      const q = prompt(`Send an AI Agent follow-up question to ${c.name}:`, "Are any children or elderly needing immediate evacuation or cold-chain insulin?");
+      if (!q) return;
+      c.qaTranscript = c.qaTranscript || [];
+      c.qaTranscript.push({ q: `Owner Follow-up: ${q}`, a: "Pending citizen reply (SMS/Push sent)" });
+      addAgentLog("Intake Agent", `💬 Owner triggered follow-up question to <b>${escapeHtml(c.id)}</b>: "${escapeHtml(q)}"`, "supply");
+      saveState(); renderOwnerBrief(); renderConcerns();
+      showToast(`💬 AI follow-up question sent to ${c.id}!`);
+    }
+
+    // =========================================================================
+    // 6. OWNER SCARCITY BRIEF RENDERER
+    // =========================================================================
+    function renderOwnerBrief() {
+      const scarcityDemand = {};
+      state.concerns.filter(c => c.status !== "Resolved").forEach(c => {
+        (c.scarcityItems || []).forEach(it => { scarcityDemand[it] = (scarcityDemand[it] || 0) + (c.people || 1); });
+      });
+
+      const alerts = state.inventory.map(item => {
+        const pct = Math.round((item.count / item.max) * 100);
+        let demandScore = 0;
+        if (/Insulin/i.test(item.name)) demandScore = scarcityDemand["Insulin / Chronic Meds"] || 0;
+        if (/Water/i.test(item.name)) demandScore = scarcityDemand["Drinking Water"] || 0;
+        if (/Trauma|Antibiotics/i.test(item.name)) demandScore = scarcityDemand["First-Aid / Antibiotics"] || 0;
+        if (/Meals|Infant/i.test(item.name)) demandScore = scarcityDemand["Food / Baby Formula"] || 0;
+        if (/Solar/i.test(item.name)) demandScore = scarcityDemand["Solar Light / Power"] || 0;
+        return { item, pct, demandScore };
+      }).filter(x => x.pct < 55 || x.demandScore > 0).slice(0, 6);
+
+      document.getElementById("scarcityAlertBadge").textContent = alerts.filter(a => a.pct < 40).length || "!";
+
+      document.getElementById("ownerScarcityGrid").innerHTML = alerts.map(a => `
+        <div class="scarcity-alert-card ${a.pct >= 40 ? 'warn' : ''}">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="inv-cat ${a.item.category === 'Medicine' ? 'cat-med' : a.item.category === 'Food & Water' ? 'cat-food' : 'cat-gear'}">${escapeHtml(a.item.category)}</span>
+            <strong class="mono" style="font-size:12px;color:${a.pct < 40 ? '#dc2626' : '#d97706'};">${a.pct}% Remaining</strong>
+          </div>
+          <strong style="font-size:14.5px;">${escapeHtml(a.item.name)}</strong>
+          <div style="font-size:12.5px;color:var(--muted);">Stock Left: <b class="mono">${a.item.count} ${escapeHtml(a.item.unit)}</b> • Citizen Demand: <b>${a.demandScore} people</b></div>
+          <button class="btn btn-outline btn-sm" style="align-self:flex-start;" onclick="restockItem('${escapeHtml(a.item.id)}')">+ Emergency Restock</button>
+        </div>
+      `).join("");
+
+      const sorted = [...state.concerns].map(c => ({ ...c, _tri: computeTriageScore(c) })).sort((a, b) => b._tri.score - a._tri.score);
+      document.getElementById("ownerBriefList").innerHTML = sorted.map(c => `
+        <div class="concern-item ${c.status === "Resolved" ? "resolved" : ""}">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div><strong style="font-size:15px;"><span class="mono">${escapeHtml(c.id)}</span> • ${escapeHtml(c.name)}</strong><span style="font-size:12px;color:var(--muted);margin-left:8px;">📍 ${escapeHtml(c.address)}</span></div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <span class="triage-pill">🧠 Priority ${c._tri.score}/100</span>
+              <span class="status-badge st-sos">⏳ ${escapeHtml(c.scarcityWindow || "Urgent")}</span>
+              <span class="status-badge st-transit">🚙 ${escapeHtml(c.accessType || "Truck")}</span>
+            </div>
+          </div>
+          <div style="font-size:12.5px;font-weight:700;color:#991b1b;">⚠️ Reported Scarcity: ${escapeHtml((c.scarcityItems && c.scarcityItems.length) ? c.scarcityItems.join(" • ") : c.category)} (${c.people} people)</div>
+          <div class="qa-transcript">
+            <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;">🤖 AI Agent Q&amp;A Transcript</div>
+            ${(c.qaTranscript || [{ q: "Reported Issue", a: c.message }]).map(qa => `<div><b style="color:var(--purple);">AI:</b> ${escapeHtml(qa.q)} <br/><b style="color:var(--text);">User:</b> ${escapeHtml(qa.a)}</div>`).join("")}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+            <button class="btn btn-outline btn-sm" onclick="focusCoordsOnMap(${c.lat}, ${c.lng})">🗺️ Tactical Map</button>
+            <button class="btn btn-outline btn-sm" onclick="openGoogleMapsModal(${c.lat}, ${c.lng}, '${escapeHtml(c.id)}')">🌍 Google Maps</button>
+            <button class="btn btn-purple btn-sm" onclick="askOwnerFollowUp('${escapeHtml(c.id)}')">💬 Ask AI Follow-up</button>
+            ${c.status !== "Resolved" ? `<button class="btn btn-primary btn-sm" onclick="dispatchToConcern('${escapeHtml(c.id)}')">🚚 Dispatch Scarcity Pack</button>` : ""}
+            ${c.status !== "Resolved" ? `<button class="btn btn-success btn-sm" onclick="resolveConcern('${escapeHtml(c.id)}')">✓ Mark Resolved</button>` : ""}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // =========================================================================
+    // 7. MODE, NAVIGATION, OFFLINE & LEAFLET MAPS (SEPARATED STATIC vs LIVE TRUCKS)
+    // =========================================================================
+    let appMode = "command", is3DMap = false;
+    function setAppMode(mode) {
+      appMode = mode;
+      document.body.className = mode === "citizen" ? "citizen-mode" : "command-mode";
+      document.getElementById("btnCitizenMode").className = "mode-btn " + (mode === "citizen" ? "active-citizen" : "");
+      document.getElementById("btnCommandMode").className = "mode-btn " + (mode === "command" ? "active-command" : "");
+      if (mode === "citizen") { switchView("concernView"); detectUserLocation(); }
+      else { switchView("mapView"); }
+    }
+
+    function toggle3DMap() {
+      is3DMap = !is3DMap;
+      document.getElementById("map3dWrap").classList.toggle("is-3d", is3DMap);
+      document.getElementById("btn3DMap").textContent = is3DMap ? "🗺️ 2D Flat" : "🧊 3D View";
+      setTimeout(() => map.invalidateSize(), 350);
+    }
+
+    function switchView(viewId, btn = null) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+      document.getElementById(viewId).classList.add("active");
+      const targetNav = btn || document.querySelector(`.nav-item[data-view="${viewId}"]`);
+      if (targetNav) targetNav.classList.add("active");
+      if (viewId === "mapView") {
+        setTimeout(() => { map.invalidateSize(); globeApi.resize(); }, 120);
+      }
+      if (viewId === "concernView") {
+        setTimeout(() => { concernMap.invalidateSize(); concernMap.setView([userLocation.lat, userLocation.lng], 14); }, 120);
+      }
+      if (viewId === "ownerBriefView") renderOwnerBrief();
+    }
+
+    let simulatedOffline = false;
+    function isEffectivelyOffline() { return !navigator.onLine || simulatedOffline; }
+    function toggleSimulatedOffline() {
+      simulatedOffline = !simulatedOffline; updateNetworkUI();
+      if (!isEffectivelyOffline()) syncOfflineOutbox();
+    }
+    function updateNetworkUI() {
+      const offline = isEffectivelyOffline();
+      const badge = document.getElementById("netBadge"), banner = document.getElementById("offlineBanner");
+      badge.className = offline ? "net-badge net-offline" : "net-badge net-online";
+      badge.textContent = offline ? "⚠️ Offline (SMS)" : "● Online";
+      banner.style.display = offline ? "block" : "none";
+      const qCount = state.concerns.filter(c => c.offlineQueued).length;
+      const pill = document.getElementById("offlineQueuePill");
+      pill.style.display = qCount > 0 ? "inline-block" : "none";
+      pill.textContent = `Outbox: ${qCount} queued`;
+    }
+
+    function syncOfflineOutbox() {
+      let synced = 0;
+      state.concerns.forEach(c => {
+        if (c.offlineQueued) {
+          c.offlineQueued = false; c.status = "AI Dispatched";
+          let bestSup = state.suppliers[0], minD = Infinity;
+          state.suppliers.forEach(s => { const d = haversineKm(s.lat, s.lng, c.lat, c.lng); if (d < minD) { minD = d; bestSup = s; } });
+          createReliefOrderToCoords(bestSup.id, `${c.id}: ${c.name}`, c.lat, c.lng, 40, 150, 100, 15);
+          synced++;
+        }
+      });
+      if (synced > 0) {
+        addAgentLog("Dispatch Agent", `📶 Auto-synced ${synced} offline SOS request(s).`, "route");
+        saveState(); renderConcerns(); renderOwnerBrief(); renderStaticMapLayers(); updateVehicleMarkers(); updateNetworkUI();
+        showToast(`📶 Back online! Synced ${synced} queued SOS request(s).`);
+      }
+    }
+    window.addEventListener("online", () => { updateNetworkUI(); syncOfflineOutbox(); });
+    window.addEventListener("offline", () => { updateNetworkUI(); showToast("⚠️ Internet lost! Offline Outbox + SMS active."); });
+
+    const streetTiles = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { maxZoom: 19 });
+    const satTiles = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 });
+    const map = L.map("map", { layers: [streetTiles] }).setView([13.05, 80.21], 12);
+    let isSatellite = false, hazardClickMode = false;
+
+    const layerGroups = {
+      hazards: L.layerGroup().addTo(map),
+      routes: L.layerGroup().addTo(map),
+      hubs: L.layerGroup().addTo(map),
+      concerns: L.layerGroup().addTo(map),
+      userGps: L.layerGroup().addTo(map),
+      vehicles: L.layerGroup().addTo(map)
+    };
+    let leafletVehicleMarkers = {};
+
+    function toggleMapLayer() {
+      isSatellite = !isSatellite;
+      if (nativeGmap) { nativeGmap.setMapTypeId(isSatellite ? "hybrid" : "roadmap"); }
+      if (isSatellite) { map.removeLayer(streetTiles); map.addLayer(satTiles); document.getElementById("btnToggleSat").textContent = "🗺️ Street"; }
+      else { map.removeLayer(satTiles); map.addLayer(streetTiles); document.getElementById("btnToggleSat").textContent = "🛰️ Satellite"; }
+    }
+    function toggleHazardClickMode() {
+      hazardClickMode = !hazardClickMode;
+      document.getElementById("btnReportHazard").style.background = hazardClickMode ? "#fef2f2" : "white";
+      showToast(hazardClickMode ? "Click anywhere on the map to pin a flood zone!" : "Flood pin mode off.");
+    }
+    map.on("click", (e) => {
+      if (!hazardClickMode) return;
+      hazardClickMode = false; document.getElementById("btnReportHazard").style.background = "white";
+      const h = { id: "HAZ-" + Date.now(), name: `Pinned Flood (${e.latlng.lat.toFixed(3)}, ${e.latlng.lng.toFixed(3)})`, lat: e.latlng.lat, lng: e.latlng.lng, radius: 950, severity: "Reported Roadblock" };
+      state.hazards.push(h); globeApi.pulseAlert(); recalculateActiveRoutes(h.name);
+      saveState(); renderStaticMapLayers(); updateVehicleMarkers(); renderDeliveries(); showToast("⚠️ Flood zone pinned!");
+    });
+
+    function createIcon(color, emoji, pulse = false) {
+      const anim = pulse ? "animation:pulse 1.5s infinite;" : "";
+      return L.divIcon({
+        className: "",
+        html: `<div style="background:${color};color:white;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:14px;border:2px solid white;box-shadow:0 6px 14px rgba(0,0,0,0.38);${anim}">${emoji}</div>`,
+        iconSize: [32, 32], iconAnchor: [16, 16]
+      });
+    }
+
+    // Static layers (popups stay open smoothly!)
+    function renderStaticMapLayers() {
+      layerGroups.hazards.clearLayers();
+      layerGroups.routes.clearLayers();
+      layerGroups.hubs.clearLayers();
+      layerGroups.concerns.clearLayers();
+
+      state.hazards.forEach(h => {
+        L.circle([h.lat, h.lng], { radius: h.radius, color: "#dc2626", fillColor: "#dc2626", fillOpacity: 0.25, weight: 2 })
+          .bindPopup(`<b>⚠️ ${escapeHtml(h.name)}</b><br/>${escapeHtml(h.severity)}`).addTo(layerGroups.hazards);
+      });
+      state.suppliers.forEach(s => {
+        L.marker([s.lat, s.lng], { icon: createIcon("#059669", "🏭") })
+          .bindPopup(`<b>🏭 ${escapeHtml(s.name)}</b><br/><a href="${buildGoogleMapsPinUrl(s.lat, s.lng)}" target="_blank" rel="noopener">Open in Google Maps ↗</a>`).addTo(layerGroups.hubs);
+      });
+      state.camps.forEach(c => {
+        L.marker([c.lat, c.lng], { icon: createIcon("#d97706", "⛺") })
+          .bindPopup(`<b>⛺ ${escapeHtml(c.name)}</b><br/>People: ${c.people}<br/><a href="${buildGoogleMapsPinUrl(c.lat, c.lng)}" target="_blank" rel="noopener">Open in Google Maps ↗</a>`).addTo(layerGroups.hubs);
+      });
+      state.concerns.forEach(con => {
+        const tri = computeTriageScore(con);
+        if (con.status !== "Resolved") {
+          L.circle([con.lat, con.lng], { radius: Math.max(80, con.accuracy || 100), color: "#db2777", fillColor: "#db2777", fillOpacity: 0.12, weight: 1 }).addTo(layerGroups.concerns);
+        }
+        L.marker([con.lat, con.lng], { icon: createIcon(con.status === "Resolved" ? "#059669" : "#db2777", "🆘", con.status !== "Resolved") })
+          .bindPopup(`<b>🆘 ${escapeHtml(con.id)} • Score: ${tri.score}/100</b><br/>Scarce: ${escapeHtml((con.scarcityItems || []).join(", "))}<br/>📍 ${escapeHtml(con.address)}<br/><a href="${buildGoogleMapsPinUrl(con.lat, con.lng)}" target="_blank" rel="noopener">Open in Google Maps ↗</a>`).addTo(layerGroups.concerns);
+      });
+      state.deliveries.forEach(d => {
+        if (d.blockedRoute) L.polyline(d.blockedRoute, { color: "#dc2626", weight: 3, dashArray: "6,6", opacity: 0.7 }).addTo(layerGroups.routes);
+        L.polyline(d.route, { color: d.status === "Delivered" ? "#94a3b8" : "#059669", weight: 4, opacity: 0.92 })
+          .bindPopup(`<b>Safe Route (${escapeHtml(d.id)})</b><br/>${d.distanceKm} km<br/><a href="${buildGoogleMapsRouteUrl(d.route)}" target="_blank" rel="noopener">🚗 Navigate in Google Maps ↗</a>`).addTo(layerGroups.routes);
+      });
+      renderNativeGoogleMapStatic();
+    }
+
+    // Smooth non-destructive vehicle marker updates
+    function updateVehicleMarkers() {
+      const activeIds = new Set();
+      state.deliveries.forEach(d => {
+        if (d.status === "Delivered") {
+          if (leafletVehicleMarkers[d.id]) {
+            layerGroups.vehicles.removeLayer(leafletVehicleMarkers[d.id]);
+            delete leafletVehicleMarkers[d.id];
+          }
+          return;
+        }
+        activeIds.add(d.id);
+        const pos = interpolateAlongRoute(d.route, d.progress);
+        const popupHtml = `<b>🚚 ${escapeHtml(d.vehicle)}</b><br/>To: ${escapeHtml(d.targetName)}<br/>ETA: <b>${escapeHtml(d.eta)}</b><br/><a href="${buildGoogleMapsRouteUrl(d.route)}" target="_blank" rel="noopener">🚗 Google Maps Route ↗</a>`;
+        if (leafletVehicleMarkers[d.id]) {
+          leafletVehicleMarkers[d.id].setLatLng(pos);
+        } else {
+          leafletVehicleMarkers[d.id] = L.marker(pos, { icon: createIcon("#2563eb", "🚚") })
+            .bindPopup(popupHtml)
+            .addTo(layerGroups.vehicles);
+        }
+      });
+      Object.keys(leafletVehicleMarkers).forEach(id => {
+        if (!activeIds.has(id)) {
+          layerGroups.vehicles.removeLayer(leafletVehicleMarkers[id]);
+          delete leafletVehicleMarkers[id];
+        }
+      });
+      updateNativeGoogleVehicleMarkers();
+    }
+
+    function interpolateAlongRoute(coords, t) {
+      if (t <= 0) return coords[0]; if (t >= 1) return coords[coords.length - 1];
+      let segLens = [], total = 0;
+      for (let i = 0; i < coords.length - 1; i++) { const len = Math.hypot(coords[i + 1][0] - coords[i][0], coords[i + 1][1] - coords[i][1]); segLens.push(len); total += len; }
+      let target = t * (total || 1), acc = 0;
+      for (let i = 0; i < segLens.length; i++) {
+        if (acc + segLens[i] >= target || i === segLens.length - 1) {
+          const frac = segLens[i] ? (target - acc) / segLens[i] : 0;
+          return [coords[i][0] + (coords[i + 1][0] - coords[i][0]) * frac, coords[i][1] + (coords[i + 1][1] - coords[i][1]) * frac];
+        }
+        acc += segLens[i];
+      }
+      return coords[0];
+    }
+
+    setInterval(() => {
+      let anyMoved = false, anyArrived = false;
+      state.deliveries.forEach(d => {
+        if (d.status !== "Delivered") {
+          d.progress += 0.012;
+          if (d.progress >= 1) {
+            d.progress = 1; d.status = "Delivered"; d.eta = "Arrived";
+            addAgentLog("Dispatch Agent", `✅ ${escapeHtml(d.vehicle)} (${escapeHtml(d.id)}) arrived at <b>${escapeHtml(d.targetName)}</b>.`, "route");
+            anyArrived = true;
+          }
+          // Update progress bars live without redrawing whole DOM
+          const bar = document.getElementById(`del-bar-${d.id}`);
+          if (bar) bar.style.width = `${Math.round(d.progress * 100)}%`;
+          anyMoved = true;
+        }
+      });
+      if (anyArrived) {
+        renderDeliveries(); renderConcerns(); renderStaticMapLayers(); updateKPIs();
+      }
+      if (anyMoved) {
+        saveState();
+        updateVehicleMarkers();
+      }
+    }, 1200);
+
+    // CONCERN GPS + WEATHER
+    let userLocation = { lat: 13.0382, lng: 80.2265, accuracy: 50, address: "Chennai Sector", detected: false };
+    const concernMap = L.map("concernMap").setView([userLocation.lat, userLocation.lng], 13);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { maxZoom: 19 }).addTo(concernMap);
+    let concernPin = L.marker([userLocation.lat, userLocation.lng], { draggable: true, icon: createIcon("#db2777", "📍", true) }).addTo(concernMap);
+
+    concernPin.on("dragend", (e) => { const p = e.target.getLatLng(); updateUserLocation(p.lat, p.lng, 25, "Pinned on map"); });
+    concernMap.on("click", (e) => { concernPin.setLatLng(e.latlng); updateUserLocation(e.latlng.lat, e.latlng.lng, 25, "Pinned on map"); });
+
+    function updateSmsLink() {
+      const smsBody = `SOS AEGISRELIEF | ${interview.category} | Scarce:${interview.scarcityItems.join(",")} | People:${interview.people} | GPS:${userLocation.lat.toFixed(5)},${userLocation.lng.toFixed(5)}`;
+      const href = `sms:1070?body=${encodeURIComponent(smsBody)}`;
+      document.getElementById("smsFormBtn").href = href;
+      document.getElementById("smsQuickBtn").href = href;
+    }
+
+    async function updateUserLocation(lat, lng, accuracy = 30, sourceLabel = "GPS Locked") {
+      userLocation.lat = lat; userLocation.lng = lng; userLocation.accuracy = Math.round(accuracy);
+      concernPin.setLatLng([lat, lng]); concernMap.setView([lat, lng], 14);
+      document.getElementById("gpsStatusBadge").textContent = `${sourceLabel} (±${userLocation.accuracy}m)`;
+      document.getElementById("gpsStatusBadge").className = "status-badge st-delivered";
+      document.getElementById("gpsCoordsText").textContent = `Lat: ${lat.toFixed(5)}, Lng: ${lng.toFixed(5)} • Accuracy: ±${userLocation.accuracy}m`;
+
+      let nearest = null, minDist = Infinity;
+      state.camps.forEach(c => { const d = haversineKm(lat, lng, c.lat, c.lng); if (d < minDist) { minDist = d; nearest = c; } });
+      if (nearest) {
+        document.getElementById("nearestCampInfo").textContent = `⛺ Nearest Safe Shelter: ${nearest.name} (${minDist.toFixed(2)} km)`;
+        const safe = computeSafeRoute(lat, lng, nearest.lat, nearest.lng);
+        document.getElementById("nearestShelterGmapLink").href = buildGoogleMapsRouteUrl(safe.route);
+      }
+
+      if (!isEffectivelyOffline()) {
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`);
+          if (res.ok) {
+            const data = await res.json();
+            userLocation.address = data.display_name ? data.display_name.split(",").slice(0, 3).join(", ") : `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+            document.getElementById("gpsAddressText").textContent = `📍 Address: ${userLocation.address}`;
+          }
+        } catch (err) { userLocation.address = `GPS (${lat.toFixed(4)}, ${lng.toFixed(4)})`; }
+        fetchLiveWeather(lat, lng);
+      } else {
+        userLocation.address = `Offline GPS (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+        document.getElementById("gpsAddressText").textContent = `📍 ${userLocation.address}`;
+      }
+      updateSmsLink();
+    }
+
+    function renderUserGpsOnMainMap() {
+      layerGroups.userGps.clearLayers();
+      if (!userLocation.detected) return;
+      L.marker([userLocation.lat, userLocation.lng], { icon: createIcon("#2563eb", "📍") })
+        .bindPopup(`<b>📍 Your Current GPS</b><br/>±${userLocation.accuracy}m`)
+        .addTo(layerGroups.userGps)
+        .openPopup();
+    }
+
+    function detectUserLocation() {
+      if (!navigator.geolocation) return showToast("GPS unsupported — tap your location on the map.");
+      document.getElementById("gpsStatusBadge").textContent = "Acquiring GPS...";
+      document.getElementById("gpsStatusBadge").className = "status-badge st-rerouted";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          userLocation.detected = true;
+          updateUserLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, "Live GPS Locked");
+          renderUserGpsOnMainMap();
+          showToast(`📍 Exact GPS locked!`);
+        },
+        () => { document.getElementById("gpsStatusBadge").textContent = "Tap Map to Pin"; document.getElementById("gpsStatusBadge").className = "status-badge st-sos"; },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    }
+
+    function locateMeOnMainMap() {
+      if (!navigator.geolocation) return showToast("GPS not supported.");
+      navigator.geolocation.getCurrentPosition((pos) => {
+        const { latitude, longitude, accuracy } = pos.coords;
+        userLocation.detected = true;
+        updateUserLocation(latitude, longitude, accuracy, "Live GPS");
+        map.setView([latitude, longitude], 14);
+        if (nativeGmap) { nativeGmap.setCenter({ lat: latitude, lng: longitude }); nativeGmap.setZoom(14); }
+        renderUserGpsOnMainMap();
+      }, () => showToast("Allow browser location permission."));
+    }
+
+    async function fetchLiveWeather(lat, lng) {
+      try {
+        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,precipitation,wind_speed_10m`);
+        if (!res.ok) throw new Error();
+        const cur = (await res.json()).current;
+        document.getElementById("weatherText").textContent = `Live (${lat.toFixed(2)}, ${lng.toFixed(2)}) • ${cur.temperature_2m}°C • Rain ${cur.precipitation}mm • Wind ${cur.wind_speed_10m}km/h`;
+        document.getElementById("agWeather").textContent = `${cur.temperature_2m}°C • ${cur.precipitation}mm rain`;
+      } catch (e) {
+        document.getElementById("weatherText").textContent = "Flood Alert Active • Heavy Rain (68mm/hr) • Safe Routing On";
+      }
+    }
+
+    function renderConcerns() {
+      const list = document.getElementById("concernList");
+      const sorted = [...state.concerns].map(c => ({ ...c, _tri: computeTriageScore(c) })).sort((a, b) => {
+        if ((a.status === "Resolved") !== (b.status === "Resolved")) return a.status === "Resolved" ? 1 : -1;
+        return b._tri.score - a._tri.score;
+      });
+      document.getElementById("concernCountBadge").textContent = state.concerns.filter(c => c.status !== "Resolved").length;
+
+      list.innerHTML = sorted.map(c => {
+        const linked = state.deliveries.find(d => d.targetName.startsWith(c.id));
+        const trackingLine = linked
+          ? `<div style="font-size:12px;color:#065f46;background:#ecfdf5;padding:7px 10px;border-radius:7px;font-weight:600;">
+               🚚 Help En Route: ${escapeHtml(linked.vehicle)} (<span class="mono">${linked.distanceKm} km</span> • ETA: ${escapeHtml(linked.eta)})
+               ${linked.status !== "Delivered" ? `<a href="${buildGoogleMapsRouteUrl(linked.route)}" target="_blank" rel="noopener" style="margin-left:8px;color:#047857;text-decoration:underline;">Track Route ↗</a>` : ""}
+             </div>`
+          : "";
+        return `
+          <div class="concern-item ${c.status === "Resolved" ? "resolved" : ""}">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+              <strong><span class="mono">${escapeHtml(c.id)}</span> • ${escapeHtml(c.name)}</strong>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span class="triage-pill">🧠 ${c._tri.score}/100</span>
+                <span class="status-badge ${c.status === 'Resolved' ? 'st-delivered' : c.offlineQueued ? 'st-rerouted' : 'st-sos'}">${escapeHtml(c.status)}</span>
+              </div>
+            </div>
+            <div class="triage-why"><b>Why AI Prioritized:</b> ${escapeHtml(c._tri.reasons)}</div>
+            <div style="font-size:12px;color:#991b1b;font-weight:600;">⚠️ Scarcity: ${escapeHtml((c.scarcityItems || []).join(", ") || c.category)} (${escapeHtml(c.scarcityWindow || "Urgent")})</div>
+            <div style="font-size:12.5px;color:var(--muted);">📍 <b>${escapeHtml(c.address)}</b> (<span class="mono">${c.lat.toFixed(4)}, ${c.lng.toFixed(4)}</span>) • 👥 ${c.people} people</div>
+            ${trackingLine}
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;" class="cmd-only">
+              <button class="btn btn-outline btn-sm" onclick="focusCoordsOnMap(${c.lat}, ${c.lng})">🗺️ GPS Pin</button>
+              <button class="btn btn-outline btn-sm" onclick="openGoogleMapsModal(${c.lat}, ${c.lng}, '${escapeHtml(c.id)}')">🌍 Google Maps</button>
+              ${c.status !== "Resolved" ? `<button class="btn btn-primary btn-sm" onclick="dispatchToConcern('${escapeHtml(c.id)}')">🚚 Dispatch</button>` : ""}
+              ${c.status !== "Resolved" ? `<button class="btn btn-success btn-sm" onclick="resolveConcern('${escapeHtml(c.id)}')">✓ Resolve</button>` : ""}
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function dispatchToConcern(id) {
+      const c = state.concerns.find(x => x.id === id);
+      if (!c) return;
+      let bestSup = state.suppliers[0], minD = Infinity;
+      state.suppliers.forEach(s => { const d = haversineKm(s.lat, s.lng, c.lat, c.lng); if (d < minD) { minD = d; bestSup = s; } });
+      c.status = "AI Dispatched"; c.offlineQueued = false;
+      const needsInsulin = (c.scarcityItems || []).some(x => /Insulin/i.test(x));
+      createReliefOrderToCoords(bestSup.id, `${c.id}: ${c.name}`, c.lat, c.lng, 40, 150, 100, 15, needsInsulin ? 15 : 0);
+      saveState(); renderConcerns(); renderOwnerBrief();
+    }
+
+    function resolveConcern(id) {
+      const c = state.concerns.find(x => x.id === id);
+      if (c) { c.status = "Resolved"; saveState(); renderConcerns(); renderOwnerBrief(); renderStaticMapLayers(); updateKPIs(); }
+    }
+
+    function focusCoordsOnMap(lat, lng) {
+      switchView("mapView");
+      setTimeout(() => {
+        map.invalidateSize(); map.setView([lat, lng], 14);
+        if (nativeGmap) { nativeGmap.setCenter({ lat, lng }); nativeGmap.setZoom(14); }
+      }, 120);
+    }
+
+    function recalculateActiveRoutes(hazardName) {
+      state.deliveries.forEach(d => {
+        if (d.status !== "Delivered") {
+          const s = d.route[0], e = d.route[d.route.length - 1];
+          const res = computeSafeRoute(s[0], s[1], e[0], e[1]);
+          d.route = res.route; d.blockedRoute = res.blockedRoute; d.distanceKm = res.distanceKm;
+          d.eta = `${res.etaMins} mins`; d.status = "Rerouted Safely";
+          addAgentLog("Route Agent", `🛣️ Rerouted <b>${escapeHtml(d.vehicle)}</b> (${res.distanceKm} km, ETA ${res.etaMins}m) avoiding ${escapeHtml(hazardName)}.`, "route");
+        }
+      });
+    }
+
+    function simulateDisruption() {
+      const presets = [
+        { name: "Guindy Underpass Flash Flood", lat: 13.008, lng: 80.208, radius: 1050, severity: "Flash Flood (1.4m)" },
+        { name: "OMR Perungudi Road Collapse", lat: 12.968, lng: 80.242, radius: 950, severity: "Route Impassable" }
+      ];
+      const h = presets[state.hazards.length % presets.length];
+      state.hazards.push({ id: "HAZ-" + Date.now(), ...h });
+      globeApi.pulseAlert();
+      addAgentLog("Weather Agent", `⚠️ Water surge detected at <b>${escapeHtml(h.name)}</b> (${escapeHtml(h.severity)}).`, "alert");
+      recalculateActiveRoutes(h.name);
+      saveState(); renderStaticMapLayers(); updateVehicleMarkers(); renderDeliveries();
+      showToast(`⚡ Flood alert at ${h.name}! AI recalculated safe routes.`);
+    }
+
+    function addAgentLog(agent, message, type = "info") {
+      const feed = document.getElementById("agentFeed");
+      const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      const item = document.createElement("div");
+      item.className = `log-item ${type}`;
+      item.innerHTML = `<div class="log-meta"><span>🤖 ${escapeHtml(agent)}</span><span class="mono">${time}</span></div><div>${message}</div>`;
+      feed.prepend(item);
+    }
+
+    function runAiCommand() {
+      const input = document.getElementById("aiCommandInput");
+      const text = input.value.trim();
+      if (!text) return;
+      const lower = text.toLowerCase();
+      let camp = state.camps[0];
+      if (lower.includes("velachery")) camp = state.camps[1];
+      else if (lower.includes("nagar")) camp = state.camps[2];
+      const numMatch = text.match(/\d+/);
+      const med = lower.includes("med") || lower.includes("kit") || lower.includes("insulin") ? (numMatch ? parseInt(numMatch[0]) : 100) : 50;
+      const insulin = lower.includes("insulin") ? (numMatch ? parseInt(numMatch[0]) : 30) : 0;
+      addAgentLog("Dispatch Agent", `🧠 AI Command: "${escapeHtml(text)}" → Routing to <b>${escapeHtml(camp.name)}</b>.`, "supply");
+      createReliefOrderToCoords("SUP-1", camp.name, camp.lat, camp.lng, med, lower.includes("water") ? 350 : 150, 150, 20, insulin);
+      input.value = "";
+    }
+
+    function createReliefOrderToCoords(supId, targetName, endLat, endLng, med, water, food, gear, insulin = 0) {
+      const sup = state.suppliers.find(s => s.id === supId) || state.suppliers[0];
+      const deduct = (id, qty) => {
+        const it = state.inventory.find(i => i.id === id);
+        if (!it || qty <= 0) return;
+        it.count = Math.max(0, it.count - qty);
+        if (it.count / it.max < 0.25) {
+          addAgentLog("Inventory Agent", `⚠️ Low-stock warning: <b>${escapeHtml(it.name)}</b> down to ${it.count} ${escapeHtml(it.unit)}!`, "alert");
+        }
+      };
+      deduct("INV-1", med); deduct("INV-2", insulin); deduct("INV-5", water); deduct("INV-6", food); deduct("INV-8", gear);
+
+      const safe = computeSafeRoute(sup.lat, sup.lng, endLat, endLng);
+      const orderId = "ORD-" + Math.floor(8403 + Math.random() * 500);
+      const truckId = "Truck TN-01-AI-" + Math.floor(100 + Math.random() * 899);
+      const insulinTxt = insulin > 0 ? `, ${insulin} Insulin` : "";
+
+      state.deliveries.unshift({
+        id: orderId, vehicle: truckId, supplierId: sup.id, targetName,
+        items: `${med} Med Kits${insulinTxt}, ${water}L Water, ${food} Meals, ${gear} Gear`,
+        status: safe.avoidedHazards.length ? "Rerouted Safely" : "In Transit",
+        distanceKm: safe.distanceKm, eta: `${safe.etaMins} mins`, progress: 0.05,
+        route: safe.route, blockedRoute: safe.blockedRoute
+      });
+      globeApi.spawnArc();
+      addAgentLog("Dispatch Agent", `🚚 Dispatched <b>${escapeHtml(orderId)}</b> (${safe.distanceKm} km, ETA ${safe.etaMins}m) → <b>${escapeHtml(targetName)}</b>.`, "route");
+      saveState(); renderInventory(); renderDeliveries(); renderOwnerBrief(); renderStaticMapLayers(); updateVehicleMarkers(); updateKPIs();
+    }
+
+    function updateKPIs() {
+      const total = state.inventory.reduce((s, i) => s + i.count, 0);
+      const meds = state.inventory.filter(i => i.category === "Medicine");
+      const medTotal = meds.reduce((s, i) => s + i.count, 0);
+      const lowMeds = meds.filter(i => i.count / i.max < 0.35).length;
+      document.getElementById("kpiTotalSupplies").textContent = total.toLocaleString();
+      document.getElementById("kpiMedicineCount").textContent = medTotal.toLocaleString();
+      document.getElementById("kpiLowMedSub").textContent = lowMeds > 0 ? `⚠️ ${lowMeds} medical item low` : "Reserves healthy";
+      document.getElementById("kpiActiveVehicles").textContent = state.deliveries.filter(d => d.status !== "Delivered").length;
+      document.getElementById("kpiConcerns").textContent = state.concerns.filter(c => c.status !== "Resolved").length;
+    }
+
+    let currentInvFilter = "all";
+    function filterInventory(cat, btn) {
+      currentInvFilter = cat;
+      document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      renderInventory();
+    }
+
+    function renderInventory() {
+      const grid = document.getElementById("inventoryGrid");
+      const q = (document.getElementById("invSearch").value || "").toLowerCase();
+      const filtered = state.inventory.filter(i => (currentInvFilter === "all" || i.category === currentInvFilter) && (i.name.toLowerCase().includes(q) || i.supplier.toLowerCase().includes(q)));
+      grid.innerHTML = filtered.map(item => {
+        const pct = Math.min(100, Math.round((item.count / item.max) * 100));
+        const bar = pct < 35 ? "#dc2626" : pct < 60 ? "#d97706" : "#059669";
+        const cls = item.category === "Medicine" ? "cat-med" : item.category === "Food & Water" ? "cat-food" : "cat-gear";
+        return `
+          <div class="inv-card tilt-card">
+            <div class="inv-top"><span class="inv-cat ${cls}">${escapeHtml(item.category)}</span>${pct < 35 ? `<span style="color:#dc2626;font-size:12px;font-weight:700;">⚠️ Low Stock</span>` : `<span style="color:#059669;font-size:12px;font-weight:700;">${pct}% Ready</span>`}</div>
+            <div><strong style="font-size:15px;">${escapeHtml(item.name)}</strong><div style="font-size:12px;color:var(--muted);margin-top:2px;">📍 ${escapeHtml(item.supplier)}</div></div>
+            <div><span class="inv-count">${item.count.toLocaleString()}</span> <span class="inv-unit">${escapeHtml(item.unit)} left</span></div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${bar};"></div></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);">
+              <span>${escapeHtml(item.note)}</span><button class="btn btn-outline btn-sm" onclick="restockItem('${escapeHtml(item.id)}')">+ Restock</button>
+            </div>
+          </div>`;
+      }).join("");
+      attach3DTilt();
+    }
+
+    function restockItem(id) {
+      const item = state.inventory.find(i => i.id === id);
+      if (!item) return;
+      item.count = Math.min(item.max, item.count + Math.round(item.max * 0.25));
+      addAgentLog("Inventory Agent", `📦 Restocked <b>${escapeHtml(item.name)}</b> → ${item.count} ${escapeHtml(item.unit)}.`, "supply");
+      saveState(); renderInventory(); renderOwnerBrief(); updateKPIs(); showToast(`Restocked ${item.name}`);
+    }
+
+    function renderDeliveries() {
+      const list = document.getElementById("deliveryList");
+      list.innerHTML = state.deliveries.map(d => {
+        const sup = state.suppliers.find(s => s.id === d.supplierId) || state.suppliers[0];
+        const pct = Math.round(d.progress * 100);
+        const badgeCls = d.status === "Delivered" ? "st-delivered" : d.status === "Rerouted Safely" ? "st-rerouted" : "st-transit";
+        return `
+          <div class="delivery-card">
+            <div><div style="font-weight:800;font-size:14.5px;"><span class="mono">${escapeHtml(d.id)}</span> • ${escapeHtml(d.vehicle)}</div><div style="font-size:12.5px;color:var(--muted);">${escapeHtml(sup.name)} → <b>${escapeHtml(d.targetName)}</b></div></div>
+            <div><div style="font-size:11px;color:var(--muted);font-weight:700;">CARGO (<span class="mono">${d.distanceKm} km</span> safe path)</div><div style="font-size:13px;font-weight:600;">${escapeHtml(d.items)}</div></div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;"><span class="status-badge ${badgeCls}">${escapeHtml(d.status)}</span><strong class="mono">ETA: ${escapeHtml(d.eta)}</strong></div>
+              <div class="progress-track"><div id="del-bar-${escapeHtml(d.id)}" class="progress-fill" style="width:${pct}%;background:${d.status==='Delivered'?'#059669':'#2563eb'};"></div></div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-outline btn-sm" onclick="focusOrderOnMap('${escapeHtml(d.id)}')">Track</button>
+              <a href="${buildGoogleMapsRouteUrl(d.route)}" target="_blank" rel="noopener" class="btn btn-success btn-sm">🚗 Google Maps</a>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function focusOrderOnMap(orderId) {
+      const d = state.deliveries.find(x => x.id === orderId);
+      switchView("mapView");
+      if (d) {
+        const pos = interpolateAlongRoute(d.route, d.progress);
+        setTimeout(() => {
+          map.invalidateSize(); map.setView(pos, 13);
+          if (nativeGmap) { nativeGmap.setCenter({ lat: pos[0], lng: pos[1] }); nativeGmap.setZoom(13); }
+        }, 120);
+      }
+    }
+
+    function renderHubs() {
+      document.getElementById("campsGrid").innerHTML = state.camps.map(c => `
+        <div class="inv-card tilt-card">
+          <div class="inv-top"><span class="inv-cat cat-med">Relief Camp</span><span style="font-weight:700;font-size:12px;color:${c.urgency==='Critical'?'#dc2626':'#d97706'};">${escapeHtml(c.urgency)}</span></div>
+          <h3 style="font-size:15.5px;font-weight:700;">⛺ ${escapeHtml(c.name)}</h3>
+          <div style="font-size:13px;color:var(--muted);">Sheltered: <b>${c.people}</b> • Needs: <b>${escapeHtml(c.needs)}</b></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="openOrderModal('${escapeHtml(c.id)}')">Dispatch Here</button>
+            <a href="${buildGoogleMapsPinUrl(c.lat, c.lng)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">🌍 Google Maps</a>
+          </div>
+        </div>`).join("");
+
+      document.getElementById("suppliersGrid").innerHTML = state.suppliers.map(s => `
+        <div class="inv-card tilt-card">
+          <div class="inv-top"><span class="inv-cat cat-food">Regional Hub</span><span style="font-weight:700;font-size:12px;color:#059669;">● ${escapeHtml(s.status)}</span></div>
+          <h3 style="font-size:15.5px;font-weight:700;">🏭 ${escapeHtml(s.name)}</h3>
+          <div style="font-size:13px;color:var(--muted);">Stock Capacity: <b class="mono">${escapeHtml(s.capacity)}</b></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick="switchView('inventoryView')">View Stock</button>
+            <a href="${buildGoogleMapsPinUrl(s.lat, s.lng)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">🌍 Google Maps</a>
+          </div>
+        </div>`).join("");
+      attach3DTilt();
+    }
+
+    function openOrderModal(preId = null) {
+      const campOpts = state.camps.map(c => `<option value="CAMP:${escapeHtml(c.id)}">⛺ ${escapeHtml(c.name)}</option>`).join("");
+      const sosOpts = state.concerns.filter(x => x.status !== "Resolved").map(x => `<option value="SOS:${escapeHtml(x.id)}">🆘 ${escapeHtml(x.id)} — ${escapeHtml(x.name)}</option>`).join("");
+      document.getElementById("orderTarget").innerHTML = campOpts + sosOpts;
+      document.getElementById("orderSupplier").innerHTML = state.suppliers.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join("");
+      if (preId) document.getElementById("orderTarget").value = `CAMP:${preId}`;
+      document.getElementById("orderModal").classList.add("open");
+    }
+    function closeOrderModal() { document.getElementById("orderModal").classList.remove("open"); }
+
+    function submitOrder() {
+      const val = document.getElementById("orderTarget").value;
+      const supId = document.getElementById("orderSupplier").value;
+      const med = parseInt(document.getElementById("qtyMed").value) || 0;
+      const water = parseInt(document.getElementById("qtyWater").value) || 0;
+      const food = parseInt(document.getElementById("qtyFood").value) || 0;
+      const gear = parseInt(document.getElementById("qtyGear").value) || 0;
+
+      if (val.startsWith("CAMP:")) {
+        const c = state.camps.find(x => x.id === val.replace("CAMP:", ""));
+        if (c) createReliefOrderToCoords(supId, c.name, c.lat, c.lng, med, water, food, gear);
+      } else {
+        const s = state.concerns.find(x => x.id === val.replace("SOS:", ""));
+        if (s) {
+          s.status = "AI Dispatched"; s.offlineQueued = false;
+          createReliefOrderToCoords(supId, `${s.id}: ${s.name}`, s.lat, s.lng, med, water, food, gear);
+          renderConcerns(); renderOwnerBrief();
+        }
+      }
+      closeOrderModal();
+    }
+
+    function resetDemo() { localStorage.removeItem(STORAGE_KEY); location.reload(); }
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.style.display = "block";
+      setTimeout(() => t.style.display = "none", 3300);
+    }
+
+    // =========================================================================
+    // 8. BOOT & URL PARAMETER SUPPORT (?mode=citizen)
+    // =========================================================================
+    addAgentLog("Intake Agent", "🤖 AI Field Interviewer online — actively asking citizens about emergencies & supply scarcity.", "supply");
+    addAgentLog("Weather Agent", "🌦️ Live Open-Meteo weather & GPS flood monitoring active.", "alert");
+    addAgentLog("Route Agent", "🛣️ Google Maps safe-detour routing & obstacle geometry active.", "route");
+
+    restartAiInterview();
+    fetchLiveWeather(userLocation.lat, userLocation.lng);
+    updateUserLocation(userLocation.lat, userLocation.lng, 50, "Default Sector");
+    updateNetworkUI();
+    updateKPIs();
+    renderStaticMapLayers();
+    updateVehicleMarkers();
+    renderConcerns();
+    renderOwnerBrief();
+    renderInventory();
+    renderDeliveries();
+    renderHubs();
+    attach3DTilt();
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("mode") === "citizen") {
+      setAppMode("citizen");
+    }
+  </script>
+</body>
+</html>
